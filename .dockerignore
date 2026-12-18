@@ -1,6 +1,8 @@
-# Only the gateway and the exported builds go into the image.
+# Only the gateway, the status page and the exported builds go into the images.
 *
 !server/gateway.js
+!server/status/**
+!server/cheeky_server.pck
 !builds/web/**
 !builds/server/cheeky_server.x86_64
 !builds/server/cheeky_server.pck

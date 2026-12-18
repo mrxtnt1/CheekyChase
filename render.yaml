@@ -1,14 +1,18 @@
 # Render.com blueprint (https://render.com): New > Blueprint, point it at this repository.
-# Builds server/Dockerfile from the repository root; the builds/ folder must be committed
-# (run tools/build_all.ps1 first). Free instances sleep when idle; a paid one stays up.
+# Runs the online room server only (the browser game is hosted on Vercel). It builds
+# server/Dockerfile.render, which downloads the official Godot Linux binary and runs the
+# committed server pack. Free instances sleep after ~15 idle minutes and take about a
+# minute to wake up on the next connection; a paid instance stays up.
 services:
   - type: web
-    name: cheeky-chase
+    name: cheeky-chase-server
     runtime: docker
-    dockerfilePath: ./server/Dockerfile
+    plan: free
+    dockerfilePath: ./server/Dockerfile.render
     dockerContext: .
     healthCheckPath: /healthz
     numInstances: 1
+    autoDeploy: true
     envVars:
       - key: TRUST_PROXY
         value: "1"

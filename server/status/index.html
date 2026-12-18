@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheeky Chase server</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #1b1d22; color: #f3efe6;
+         font: 18px/1.5 system-ui, sans-serif; text-align: center; }
+  a { color: #f08a3c; font-weight: 700; }
+  small { opacity: .6; }
+</style>
+</head>
+<body>
+  <main>
+    <h1>Cheeky Chase game server</h1>
+    <p>This address runs the online rooms. To play, open <a href="https://cheeky-chase.vercel.app">cheeky-chase.vercel.app</a>.</p>
+    <p><small>Status: <span id="s">checking...</span></small></p>
+  </main>
+  <script>
+    fetch("/healthz").then(r => { document.getElementById("s").textContent = r.ok ? "online" : "starting up"; })
+      .catch(() => { document.getElementById("s").textContent = "unreachable"; });
+  </script>
+</body>
+</html>
