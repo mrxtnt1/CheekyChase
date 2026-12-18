@@ -1,0 +1,33 @@
+# Fly.io config (https://fly.io). From the repository root:
+#   fly launch --no-deploy --copy-config --config server/fly.toml   (pick your own app name)
+#   fly deploy --config server/fly.toml
+# The game is then at https://<app>.fly.dev/ and invites look like https://<app>.fly.dev/?room=ABCD
+app = "cheeky-chase-CHANGE-ME"
+primary_region = "cdg"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # rooms are kept in memory by one server process: keep exactly one machine running
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 400
+    hard_limit = 600
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    path = "/healthz"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

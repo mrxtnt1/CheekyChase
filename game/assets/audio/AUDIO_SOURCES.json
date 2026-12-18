@@ -1,0 +1,906 @@
+[
+ {
+  "file": "assets/audio/sfx/footsteps/step_concrete_0.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_concrete_000.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_concrete_1.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_concrete_001.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_concrete_2.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_concrete_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_concrete_3.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_concrete_003.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_concrete_4.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_concrete_004.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_grass_0.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_grass_000.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_grass_1.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_grass_001.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_grass_2.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_grass_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_grass_3.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_grass_003.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_grass_4.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_grass_004.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_wood_0.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_wood_000.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_wood_1.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_wood_001.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_wood_2.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_wood_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_wood_3.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_wood_003.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_wood_4.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_wood_004.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_carpet_0.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_carpet_000.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_carpet_1.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_carpet_001.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_carpet_2.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_carpet_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_carpet_3.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_carpet_003.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/footsteps/step_carpet_4.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "footstep_carpet_004.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/metal_0.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactMetal_medium_000.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/metal_1.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactMetal_medium_001.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/metal_2.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactMetal_medium_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/metal_3.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactMetal_medium_003.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/metal_4.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactMetal_medium_004.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/metal_heavy_0.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactMetal_heavy_000.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/metal_heavy_1.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactMetal_heavy_001.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/metal_heavy_2.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactMetal_heavy_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/punch_0.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactPunch_medium_000.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/punch_1.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactPunch_medium_001.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/punch_2.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactPunch_medium_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/punch_3.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactPunch_medium_003.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/punch_4.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactPunch_medium_004.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/punch_heavy_0.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactPunch_heavy_000.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/punch_heavy_1.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactPunch_heavy_001.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/punch_heavy_2.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactPunch_heavy_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/soft_0.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactSoft_medium_000.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/soft_1.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactSoft_medium_001.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/soft_2.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactSoft_medium_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/soft_3.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactSoft_medium_003.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/soft_4.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactSoft_medium_004.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/soft_heavy_0.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactSoft_heavy_000.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/soft_heavy_1.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactSoft_heavy_001.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/soft_heavy_2.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactSoft_heavy_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/wood_0.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactWood_medium_000.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/wood_1.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactWood_medium_001.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/wood_2.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactWood_medium_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/plank_0.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactPlank_medium_000.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/plank_1.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactPlank_medium_001.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/plank_2.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactPlank_medium_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/tin_0.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactTin_medium_000.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/tin_1.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactTin_medium_001.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/tin_2.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactTin_medium_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/light_0.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactGeneric_light_000.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/light_1.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactGeneric_light_001.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/light_2.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactGeneric_light_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/light_3.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactGeneric_light_003.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/impacts/light_4.ogg",
+  "source": "Kenney - impact-sounds",
+  "original": "impactGeneric_light_004.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "file": "assets/audio/sfx/foley/cloth_1.ogg",
+  "source": "Kenney - rpg-audio",
+  "original": "cloth1.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "file": "assets/audio/sfx/foley/cloth_2.ogg",
+  "source": "Kenney - rpg-audio",
+  "original": "cloth2.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "file": "assets/audio/sfx/foley/cloth_3.ogg",
+  "source": "Kenney - rpg-audio",
+  "original": "cloth3.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "file": "assets/audio/sfx/foley/cloth_4.ogg",
+  "source": "Kenney - rpg-audio",
+  "original": "cloth4.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "file": "assets/audio/sfx/foley/door_open_1.ogg",
+  "source": "Kenney - rpg-audio",
+  "original": "doorOpen_1.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "file": "assets/audio/sfx/foley/door_open_2.ogg",
+  "source": "Kenney - rpg-audio",
+  "original": "doorOpen_2.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "file": "assets/audio/sfx/foley/door_close_1.ogg",
+  "source": "Kenney - rpg-audio",
+  "original": "doorClose_1.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "file": "assets/audio/sfx/foley/door_close_2.ogg",
+  "source": "Kenney - rpg-audio",
+  "original": "doorClose_2.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "file": "assets/audio/sfx/foley/creak_1.ogg",
+  "source": "Kenney - rpg-audio",
+  "original": "creak1.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "file": "assets/audio/sfx/foley/latch.ogg",
+  "source": "Kenney - rpg-audio",
+  "original": "metalLatch.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "file": "assets/audio/sfx/pickups/powerup_1.ogg",
+  "source": "Kenney - digital-audio",
+  "original": "powerUp2.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/digital-audio"
+ },
+ {
+  "file": "assets/audio/sfx/pickups/powerup_2.ogg",
+  "source": "Kenney - digital-audio",
+  "original": "powerUp7.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/digital-audio"
+ },
+ {
+  "file": "assets/audio/sfx/pickups/spring.ogg",
+  "source": "Kenney - digital-audio",
+  "original": "phaseJump1.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/digital-audio"
+ },
+ {
+  "file": "assets/audio/sfx/pickups/pep.ogg",
+  "source": "Kenney - digital-audio",
+  "original": "pepSound3.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/digital-audio"
+ },
+ {
+  "file": "assets/audio/sfx/pickups/multiplier.ogg",
+  "source": "Kenney - digital-audio",
+  "original": "threeTone2.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/digital-audio"
+ },
+ {
+  "file": "assets/audio/sfx/pickups/zap.ogg",
+  "source": "Kenney - digital-audio",
+  "original": "zapTwoTone.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/digital-audio"
+ },
+ {
+  "file": "assets/audio/ui/click.ogg",
+  "source": "Kenney - interface-sounds",
+  "original": "click_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/interface-sounds"
+ },
+ {
+  "file": "assets/audio/ui/hover.ogg",
+  "source": "Kenney - interface-sounds",
+  "original": "select_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/interface-sounds"
+ },
+ {
+  "file": "assets/audio/ui/confirm.ogg",
+  "source": "Kenney - interface-sounds",
+  "original": "confirmation_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/interface-sounds"
+ },
+ {
+  "file": "assets/audio/ui/back.ogg",
+  "source": "Kenney - interface-sounds",
+  "original": "back_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/interface-sounds"
+ },
+ {
+  "file": "assets/audio/ui/error.ogg",
+  "source": "Kenney - interface-sounds",
+  "original": "error_004.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/interface-sounds"
+ },
+ {
+  "file": "assets/audio/ui/toggle.ogg",
+  "source": "Kenney - interface-sounds",
+  "original": "toggle_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/interface-sounds"
+ },
+ {
+  "file": "assets/audio/ui/tick.ogg",
+  "source": "Kenney - interface-sounds",
+  "original": "tick_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/interface-sounds"
+ },
+ {
+  "file": "assets/audio/ui/open.ogg",
+  "source": "Kenney - interface-sounds",
+  "original": "open_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/interface-sounds"
+ },
+ {
+  "file": "assets/audio/ui/close.ogg",
+  "source": "Kenney - interface-sounds",
+  "original": "close_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/interface-sounds"
+ },
+ {
+  "file": "assets/audio/ui/drop.ogg",
+  "source": "Kenney - interface-sounds",
+  "original": "drop_002.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/interface-sounds"
+ },
+ {
+  "file": "assets/audio/ui/swoosh_in.ogg",
+  "source": "Kenney - interface-sounds",
+  "original": "maximize_006.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/interface-sounds"
+ },
+ {
+  "file": "assets/audio/ui/swoosh_out.ogg",
+  "source": "Kenney - interface-sounds",
+  "original": "minimize_006.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/interface-sounds"
+ },
+ {
+  "file": "assets/audio/ui/rollover.ogg",
+  "source": "Kenney - ui-audio",
+  "original": "rollover2.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/ui-audio"
+ },
+ {
+  "file": "assets/audio/ui/switch.ogg",
+  "source": "Kenney - ui-audio",
+  "original": "switch7.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/ui-audio"
+ },
+ {
+  "file": "assets/audio/voice/1.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "1.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/2.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "2.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/3.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "3.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/go.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "go.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/ready.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "ready.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/round.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "round.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/final_round.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "final_round.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/game_over.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "game_over.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/time_over.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "time_over.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/hurry_up.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "hurry_up.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/you_win.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "you_win.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/you_lose.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "you_lose.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/congratulations.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "congratulations.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/its_a_tie.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "its_a_tie.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/power_up.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "power_up.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/new_highscore.ogg",
+  "source": "Kenney - voiceover-pack",
+  "original": "new_highscore.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack"
+ },
+ {
+  "file": "assets/audio/voice/f_combo.ogg",
+  "source": "Kenney - voiceover-pack-fighter",
+  "original": "combo.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack-fighter"
+ },
+ {
+  "file": "assets/audio/voice/f_combo_breaker.ogg",
+  "source": "Kenney - voiceover-pack-fighter",
+  "original": "combo_breaker.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack-fighter"
+ },
+ {
+  "file": "assets/audio/voice/f_winner.ogg",
+  "source": "Kenney - voiceover-pack-fighter",
+  "original": "winner.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack-fighter"
+ },
+ {
+  "file": "assets/audio/voice/f_sudden_death.ogg",
+  "source": "Kenney - voiceover-pack-fighter",
+  "original": "sudden_death.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack-fighter"
+ },
+ {
+  "file": "assets/audio/voice/f_flawless_victory.ogg",
+  "source": "Kenney - voiceover-pack-fighter",
+  "original": "flawless_victory.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack-fighter"
+ },
+ {
+  "file": "assets/audio/voice/f_prepare_yourself.ogg",
+  "source": "Kenney - voiceover-pack-fighter",
+  "original": "prepare_yourself.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/voiceover-pack-fighter"
+ },
+ {
+  "file": "assets/audio/jingles/victory_sax.ogg",
+  "source": "Kenney - music-jingles",
+  "original": "jingles_SAX03.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/music-jingles"
+ },
+ {
+  "file": "assets/audio/jingles/lose_sax.ogg",
+  "source": "Kenney - music-jingles",
+  "original": "jingles_SAX07.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/music-jingles"
+ },
+ {
+  "file": "assets/audio/jingles/round_start.ogg",
+  "source": "Kenney - music-jingles",
+  "original": "jingles_PIZZI01.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/music-jingles"
+ },
+ {
+  "file": "assets/audio/jingles/lobby_ready.ogg",
+  "source": "Kenney - music-jingles",
+  "original": "jingles_PIZZI05.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/music-jingles"
+ },
+ {
+  "file": "assets/audio/jingles/results.ogg",
+  "source": "Kenney - music-jingles",
+  "original": "jingles_STEEL02.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/music-jingles"
+ },
+ {
+  "file": "assets/audio/jingles/leader.ogg",
+  "source": "Kenney - music-jingles",
+  "original": "jingles_HIT05.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/music-jingles"
+ },
+ {
+  "file": "assets/audio/jingles/golden_boot.ogg",
+  "source": "Kenney - music-jingles",
+  "original": "jingles_SAX10.ogg",
+  "license": "CC0 1.0",
+  "url": "https://kenney.nl/assets/music-jingles"
+ },
+ {
+  "file": "assets/audio/synth/slide_whistle_up.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/synth/slide_whistle_down.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/synth/boing.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/synth/bonk.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/synth/honk.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/synth/honk_low.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/synth/whoosh.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/synth/whoosh_big.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/synth/pop.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/synth/wah_wah.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/synth/yoink.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/synth/slide_scrape.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/synth/ding_1.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/synth/ding_2.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/synth/ding_3.wav",
+  "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/ambience/wind_loop.wav",
+  "source": "Original (procedurally synthesized, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ },
+ {
+  "file": "assets/audio/ambience/birds_loop.wav",
+  "source": "Original (procedurally synthesized, tools/collect_audio.py)",
+  "license": "CC0 1.0 (project original)"
+ }
+]

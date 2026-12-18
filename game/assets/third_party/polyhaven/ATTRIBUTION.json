@@ -1,0 +1,1153 @@
+{
+ "Barrel_01": {
+  "authors": [
+   "Jorge Camacho"
+  ],
+  "license": "CC0 1.0",
+  "name": "Barrel_01",
+  "polycount": 2682,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/Barrel_01",
+  "type": "model"
+ },
+ "SchoolChair_01": {
+  "authors": [
+   "Ethan Place"
+  ],
+  "license": "CC0 1.0",
+  "name": "School Chair 01",
+  "polycount": 5072,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/SchoolChair_01",
+  "type": "model"
+ },
+ "SchoolDesk_01": {
+  "authors": [
+   "Ethan Place"
+  ],
+  "license": "CC0 1.0",
+  "name": "School Desk 01",
+  "polycount": 4162,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/SchoolDesk_01",
+  "type": "model"
+ },
+ "WetFloorSign_01": {
+  "authors": [
+   "Fran Calvente"
+  ],
+  "license": "CC0 1.0",
+  "name": "Wet Floor Sign 01",
+  "polycount": 228,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/WetFloorSign_01",
+  "type": "model"
+ },
+ "boombox": {
+  "authors": [
+   "Thomas Paul Mouilleron"
+  ],
+  "license": "CC0 1.0",
+  "name": "Boombox",
+  "polycount": 10168,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/boombox",
+  "type": "model"
+ },
+ "brushed_concrete": {
+  "authors": [
+   "Dario Barresi",
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "name": "Brushed Concrete ",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/brushed_concrete",
+  "type": "texture"
+ },
+ "can_rusted": {
+  "authors": [
+   "Rahul Chaudhary"
+  ],
+  "license": "CC0 1.0",
+  "name": "Can Rusted",
+  "polycount": 3520,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/can_rusted",
+  "type": "model"
+ },
+ "cardboard_box_01": {
+  "authors": [
+   "Rahul Chaudhary"
+  ],
+  "license": "CC0 1.0",
+  "name": "Cardboard Box 01",
+  "polycount": 16952,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/cardboard_box_01",
+  "type": "model"
+ },
+ "clean_asphalt": {
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "name": "Clean Asphalt",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/clean_asphalt",
+  "type": "texture"
+ },
+ "concrete_block_wall": {
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "license": "CC0 1.0",
+  "name": "Concrete Block Wall",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/concrete_block_wall",
+  "type": "texture"
+ },
+ "concrete_pavement": {
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "license": "CC0 1.0",
+  "name": "Concrete Pavement",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/concrete_pavement",
+  "type": "texture"
+ },
+ "concrete_road_barrier": {
+  "authors": [
+   "Amal Kumar"
+  ],
+  "license": "CC0 1.0",
+  "name": "Concrete Road Barrier",
+  "polycount": 80776,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/concrete_road_barrier",
+  "type": "model"
+ },
+ "concrete_wall_008": {
+  "authors": [
+   "Dario Barresi",
+   "Charlotte Baglioni"
+  ],
+  "license": "CC0 1.0",
+  "name": "Concrete Wall 008",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/concrete_wall_008",
+  "type": "texture"
+ },
+ "corrugated_iron_02": {
+  "authors": [
+   "Jenelle van Heerden",
+   "Sergej Majboroda"
+  ],
+  "license": "CC0 1.0",
+  "name": "Corrugated Iron 02",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/corrugated_iron_02",
+  "type": "texture"
+ },
+ "cotton_jersey": {
+  "authors": [
+   "colormass",
+   "Rico Cilliers"
+  ],
+  "license": "CC0 1.0",
+  "name": "Cotton Jersey",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/cotton_jersey",
+  "type": "texture"
+ },
+ "covered_car": {
+  "authors": [
+   "MP"
+  ],
+  "license": "CC0 1.0",
+  "name": "Covered Car",
+  "polycount": 12592,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/covered_car",
+  "type": "model"
+ },
+ "cracked_concrete": {
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "name": "Cracked Concrete",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/cracked_concrete",
+  "type": "texture"
+ },
+ "denim_fabric": {
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "name": "Denim Fabric",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/denim_fabric",
+  "type": "texture"
+ },
+ "dirty_concrete": {
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "name": "Dirty Concrete",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/dirty_concrete",
+  "type": "texture"
+ },
+ "dirty_football": {
+  "authors": [
+   "Rohit Seervi"
+  ],
+  "license": "CC0 1.0",
+  "name": "Dirty Football",
+  "polycount": 37486,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/dirty_football",
+  "type": "model"
+ },
+ "dirty_tiles": {
+  "authors": [
+   "Matterfield",
+   "Jenelle van Heerden"
+  ],
+  "license": "CC0 1.0",
+  "name": "Dirty Tiles",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/dirty_tiles",
+  "type": "texture"
+ },
+ "distressed_painted_planks": {
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "name": "Distressed Painted Planks",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/distressed_painted_planks",
+  "type": "texture"
+ },
+ "drawer_cabinet": {
+  "authors": [
+   "Ulan Cabanilla"
+  ],
+  "license": "CC0 1.0",
+  "name": "Drawer Cabinet",
+  "polycount": 26406,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/drawer_cabinet",
+  "type": "model"
+ },
+ "exterior_aircon_unit": {
+  "authors": [
+   "Monsta3D"
+  ],
+  "license": "CC0 1.0",
+  "name": "Exterior Aircon Unit",
+  "polycount": 18986,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/exterior_aircon_unit",
+  "type": "model"
+ },
+ "fabric_leather_02": {
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "name": "Fabric Leather 02",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/fabric_leather_02",
+  "type": "texture"
+ },
+ "factory_brick": {
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "name": "Factory Brick",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/factory_brick",
+  "type": "texture"
+ },
+ "fern_02": {
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "license": "CC0 1.0",
+  "name": "Fern 02",
+  "polycount": 6232,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/fern_02",
+  "type": "model"
+ },
+ "fire_alarm": {
+  "authors": [
+   "Slinc"
+  ],
+  "license": "CC0 1.0",
+  "name": "Fire Alarm",
+  "polycount": 2705,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/fire_alarm",
+  "type": "model"
+ },
+ "fire_hydrant": {
+  "authors": [
+   "Gon\u00e7alo Fel\u00edcio"
+  ],
+  "license": "CC0 1.0",
+  "name": "Fire Hydrant",
+  "polycount": 86316,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/fire_hydrant",
+  "type": "model"
+ },
+ "flood_lights": {
+  "authors": [
+   "James Ray Cock"
+  ],
+  "license": "CC0 1.0",
+  "name": "Flood Lights",
+  "polycount": 76868,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/flood_lights",
+  "type": "model"
+ },
+ "garden_hose_wall_mounted_01": {
+  "authors": [
+   "Kuutti Siitonen"
+  ],
+  "license": "CC0 1.0",
+  "name": "Garden Hose Wall Mounted 01",
+  "polycount": 11684,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/garden_hose_wall_mounted_01",
+  "type": "model"
+ },
+ "green_metal_rust": {
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "name": "Green Metal Rust",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/green_metal_rust",
+  "type": "texture"
+ },
+ "hand_truck": {
+  "authors": [
+   "Mutanzom3D"
+  ],
+  "license": "CC0 1.0",
+  "name": "Hand Truck",
+  "polycount": 13220,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/hand_truck",
+  "type": "model"
+ },
+ "industrial_wall_lamp": {
+  "authors": [
+   "Kuutti Siitonen"
+  ],
+  "license": "CC0 1.0",
+  "name": "Industrial Wall Lamp",
+  "polycount": 4446,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/industrial_wall_lamp",
+  "type": "model"
+ },
+ "jersey_melange": {
+  "authors": [
+   "colormass",
+   "Rico Cilliers"
+  ],
+  "license": "CC0 1.0",
+  "name": "Jersey Melange",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/jersey_melange",
+  "type": "texture"
+ },
+ "kloofendal_48d_partly_cloudy_puresky": {
+  "authors": [
+   "Greg Zaal",
+   "Jarod Guest"
+  ],
+  "license": "CC0 1.0",
+  "name": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+  "type": "hdri"
+ },
+ "knitted_fleece": {
+  "authors": [
+   "colormass",
+   "Rico Cilliers"
+  ],
+  "license": "CC0 1.0",
+  "name": "Knitted Fleece",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/knitted_fleece",
+  "type": "texture"
+ },
+ "korean_fire_extinguisher_01": {
+  "authors": [
+   "UM JOORIN"
+  ],
+  "license": "CC0 1.0",
+  "name": "Korean Fire Extinguisher 01",
+  "polycount": 9913,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/korean_fire_extinguisher_01",
+  "type": "model"
+ },
+ "leafy_grass": {
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "license": "CC0 1.0",
+  "name": "Leafy Grass",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/leafy_grass",
+  "type": "texture"
+ },
+ "leather_white": {
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "name": "Leather White",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/leather_white",
+  "type": "texture"
+ },
+ "metal_office_desk": {
+  "authors": [
+   "Ulan Cabanilla"
+  ],
+  "license": "CC0 1.0",
+  "name": "Metal Office Desk",
+  "polycount": 6898,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/metal_office_desk",
+  "type": "model"
+ },
+ "metal_plate": {
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "name": "Metal Plate",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/metal_plate",
+  "type": "texture"
+ },
+ "metal_trash_can": {
+  "authors": [
+   "GurJas Studios"
+  ],
+  "license": "CC0 1.0",
+  "name": "Metal Trash Can",
+  "polycount": 13960,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/metal_trash_can",
+  "type": "model"
+ },
+ "modular_airduct_rectangular_01": {
+  "authors": [
+   "James Ray Cock"
+  ],
+  "license": "CC0 1.0",
+  "name": "Modular Airduct Rectangular 01",
+  "polycount": 45090,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/modular_airduct_rectangular_01",
+  "type": "model"
+ },
+ "modular_chainlink_fence": {
+  "authors": [
+   "James Ray Cock",
+   "Amal Kumar"
+  ],
+  "license": "CC0 1.0",
+  "name": "Modular Chainlink Fence",
+  "polycount": 89232,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/modular_chainlink_fence",
+  "type": "model"
+ },
+ "modular_electric_cables": {
+  "authors": [
+   "Kuutti Siitonen"
+  ],
+  "license": "CC0 1.0",
+  "name": "Modular Electric Cables",
+  "polycount": 42078,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/modular_electric_cables",
+  "type": "model"
+ },
+ "modular_fire_escape": {
+  "authors": [
+   "Juniix"
+  ],
+  "license": "CC0 1.0",
+  "name": "Modular Fire Escape",
+  "polycount": 11322,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/modular_fire_escape",
+  "type": "model"
+ },
+ "modular_industrial_pipes_01": {
+  "authors": [
+   "Jorge Camacho"
+  ],
+  "license": "CC0 1.0",
+  "name": "Modular Industrial Pipes 01",
+  "polycount": 12340,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/modular_industrial_pipes_01",
+  "type": "model"
+ },
+ "modular_metal_gutter": {
+  "authors": [
+   "Maxim Domnin"
+  ],
+  "license": "CC0 1.0",
+  "name": "Modular Metal Gutter",
+  "polycount": 16490,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/modular_metal_gutter",
+  "type": "model"
+ },
+ "modular_pipes": {
+  "authors": [
+   "Kuutti Siitonen"
+  ],
+  "license": "CC0 1.0",
+  "name": "Modular Pipes",
+  "polycount": 47428,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/modular_pipes",
+  "type": "model"
+ },
+ "modular_street_seating": {
+  "authors": [
+   "Stuart Attenborrow"
+  ],
+  "license": "CC0 1.0",
+  "name": "Modular Street Seating",
+  "polycount": 25156,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/modular_street_seating",
+  "type": "model"
+ },
+ "mounted_fluorescent_lights": {
+  "authors": [
+   "Ulan Cabanilla"
+  ],
+  "license": "CC0 1.0",
+  "name": "Mounted Fluorescent Lights",
+  "polycount": 17820,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/mounted_fluorescent_lights",
+  "type": "model"
+ },
+ "nettle_plant": {
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "license": "CC0 1.0",
+  "name": "Nettle Plant",
+  "polycount": 46195,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/nettle_plant",
+  "type": "model"
+ },
+ "old_linoleum_flooring_01": {
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "license": "CC0 1.0",
+  "name": "Old Linoleum Flooring 01",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/old_linoleum_flooring_01",
+  "type": "texture"
+ },
+ "old_tyre": {
+  "authors": [
+   "MP"
+  ],
+  "license": "CC0 1.0",
+  "name": "Old Tyre",
+  "polycount": 2880,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/old_tyre",
+  "type": "model"
+ },
+ "painted_metal_shutter": {
+  "authors": [
+   "Dario Barresi",
+   "Rico Cilliers",
+   "Charlotte Baglioni"
+  ],
+  "license": "CC0 1.0",
+  "name": "Painted Metal Shutter",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/painted_metal_shutter",
+  "type": "texture"
+ },
+ "painted_plaster_wall": {
+  "authors": [
+   "Amal Kumar"
+  ],
+  "license": "CC0 1.0",
+  "name": "Painted Plaster Wall",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/painted_plaster_wall",
+  "type": "texture"
+ },
+ "painted_wooden_bench": {
+  "authors": [
+   "Kirill Sannikov"
+  ],
+  "license": "CC0 1.0",
+  "name": "Painted Wooden Bench",
+  "polycount": 630,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/painted_wooden_bench",
+  "type": "model"
+ },
+ "park_dirt": {
+  "authors": [
+   "Christopher Melani"
+  ],
+  "license": "CC0 1.0",
+  "name": "Park Dirt",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/park_dirt",
+  "type": "texture"
+ },
+ "peeling_painted_wall": {
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "name": "Peeling Painted Wall",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/peeling_painted_wall",
+  "type": "texture"
+ },
+ "planter_box_01": {
+  "authors": [
+   "James Ray Cock"
+  ],
+  "license": "CC0 1.0",
+  "name": "Planter Box 01",
+  "polycount": 8094,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/planter_box_01",
+  "type": "model"
+ },
+ "plastic_broom": {
+  "authors": [
+   "L"
+  ],
+  "license": "CC0 1.0",
+  "name": "Plastic Broom",
+  "polycount": 18736,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/plastic_broom",
+  "type": "model"
+ },
+ "plastic_crate_01": {
+  "authors": [
+   "PierreB3D"
+  ],
+  "license": "CC0 1.0",
+  "name": "Plastic Crate 01",
+  "polycount": 18320,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/plastic_crate_01",
+  "type": "model"
+ },
+ "plastic_monobloc_chair_01": {
+  "authors": [
+   "Kuutti Siitonen"
+  ],
+  "license": "CC0 1.0",
+  "name": "Plastic Monobloc Chair 01",
+  "polycount": 3356,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+  "type": "model"
+ },
+ "playground_sand": {
+  "authors": [
+   "eye-candy.xyz"
+  ],
+  "license": "CC0 1.0",
+  "name": "Playground Sand",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/playground_sand",
+  "type": "texture"
+ },
+ "polar_fleece": {
+  "authors": [
+   "colormass",
+   "Rico Cilliers"
+  ],
+  "license": "CC0 1.0",
+  "name": "Polar Fleece",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/polar_fleece",
+  "type": "texture"
+ },
+ "power_box_01": {
+  "authors": [
+   "Rico Cilliers",
+   "Yann Kervran"
+  ],
+  "license": "CC0 1.0",
+  "name": "Power Box 01",
+  "polycount": 21272,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/power_box_01",
+  "type": "model"
+ },
+ "precast_concrete_wall": {
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "name": "Precast Concrete Wall",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/precast_concrete_wall",
+  "type": "texture"
+ },
+ "propane_tank": {
+  "authors": [
+   "Slinc"
+  ],
+  "license": "CC0 1.0",
+  "name": "Propane Tank",
+  "polycount": 5238,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/propane_tank",
+  "type": "model"
+ },
+ "qwantani_late_afternoon_puresky": {
+  "authors": [
+   "Greg Zaal",
+   "Jarod Guest"
+  ],
+  "license": "CC0 1.0",
+  "name": "Qwantani Late Afternoon (Pure Sky)",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/qwantani_late_afternoon_puresky",
+  "type": "hdri"
+ },
+ "red_brick": {
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "name": "Red Brick",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/red_brick",
+  "type": "texture"
+ },
+ "rollershutter_door": {
+  "authors": [
+   "MP"
+  ],
+  "license": "CC0 1.0",
+  "name": "Rollershutter Door",
+  "polycount": 1104,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/rollershutter_door",
+  "type": "model"
+ },
+ "rubber_tiles": {
+  "authors": [
+   "Amal Kumar"
+  ],
+  "license": "CC0 1.0",
+  "name": "Rubber Tiles",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/rubber_tiles",
+  "type": "texture"
+ },
+ "rubberized_track": {
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "license": "CC0 1.0",
+  "name": "Rubberized Track",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/rubberized_track",
+  "type": "texture"
+ },
+ "rusty_corrugated_iron": {
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "license": "CC0 1.0",
+  "name": "Rusty Corrugated Iron",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/rusty_corrugated_iron",
+  "type": "texture"
+ },
+ "rusty_metal_grid": {
+  "authors": [
+   "Amal Kumar"
+  ],
+  "license": "CC0 1.0",
+  "name": "Rusty Metal Grid",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/rusty_metal_grid",
+  "type": "texture"
+ },
+ "rusty_painted_metal": {
+  "authors": [
+   "Amal Kumar"
+  ],
+  "license": "CC0 1.0",
+  "name": "Rusty Painted Metal",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/rusty_painted_metal",
+  "type": "texture"
+ },
+ "security_camera_01": {
+  "authors": [
+   "Alexander Otterbeck",
+   "Yann Kervran"
+  ],
+  "license": "CC0 1.0",
+  "name": "Security Camera 01",
+  "polycount": 13571,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/security_camera_01",
+  "type": "model"
+ },
+ "security_light": {
+  "authors": [
+   "Maximilian Schuster"
+  ],
+  "license": "CC0 1.0",
+  "name": "Security Light",
+  "polycount": 4668,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/security_light",
+  "type": "model"
+ },
+ "shrub_02": {
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "license": "CC0 1.0",
+  "name": "Shrub 02",
+  "polycount": 52317,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/shrub_02",
+  "type": "model"
+ },
+ "shrub_03": {
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "license": "CC0 1.0",
+  "name": "Shrub 03",
+  "polycount": 16955,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/shrub_03",
+  "type": "model"
+ },
+ "shrub_04": {
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "license": "CC0 1.0",
+  "name": "Shrub 04",
+  "polycount": 47813,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/shrub_04",
+  "type": "model"
+ },
+ "spray_paint_bottles": {
+  "authors": [
+   "James Ray Cock"
+  ],
+  "license": "CC0 1.0",
+  "name": "Spray Paint Bottles",
+  "polycount": 5040,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/spray_paint_bottles",
+  "type": "model"
+ },
+ "standing_chalkboard_01": {
+  "authors": [
+   "ParzivalCG"
+  ],
+  "license": "CC0 1.0",
+  "name": "Standing Chalkboard 01",
+  "polycount": 2372,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/standing_chalkboard_01",
+  "type": "model"
+ },
+ "steel_frame_shelves_01": {
+  "authors": [
+   "James Ray Cock"
+  ],
+  "license": "CC0 1.0",
+  "name": "Steel Frame Shelves 01",
+  "polycount": 4348,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/steel_frame_shelves_01",
+  "type": "model"
+ },
+ "street_lamp_01": {
+  "authors": [
+   "Josh Dean"
+  ],
+  "license": "CC0 1.0",
+  "name": "Street Lamp 01",
+  "polycount": 30610,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/street_lamp_01",
+  "type": "model"
+ },
+ "street_lamp_02": {
+  "authors": [
+   "Josh Dean"
+  ],
+  "license": "CC0 1.0",
+  "name": "Street Lamp 02",
+  "polycount": 20338,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/street_lamp_02",
+  "type": "model"
+ },
+ "tarred_gravel": {
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "name": "Tarred Gravel",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/tarred_gravel",
+  "type": "texture"
+ },
+ "trashbag": {
+  "authors": [
+   "Benny Weimer"
+  ],
+  "license": "CC0 1.0",
+  "name": "Trashbag",
+  "polycount": 4482,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/trashbag",
+  "type": "model"
+ },
+ "tree_stump_01": {
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "name": "Tree Stump 01",
+  "polycount": 41046,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/tree_stump_01",
+  "type": "model"
+ },
+ "utility_box_01": {
+  "authors": [
+   "James Ray Cock"
+  ],
+  "license": "CC0 1.0",
+  "name": "Utility Box 01",
+  "polycount": 4404,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/utility_box_01",
+  "type": "model"
+ },
+ "waffle_pique_cotton": {
+  "authors": [
+   "colormass",
+   "Rico Cilliers"
+  ],
+  "license": "CC0 1.0",
+  "name": "Waffle Pique Cotton",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/waffle_pique_cotton",
+  "type": "texture"
+ },
+ "wall_clock": {
+  "authors": [
+   "PierreB3D"
+  ],
+  "license": "CC0 1.0",
+  "name": "Wall Clock",
+  "polycount": 3658,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/wall_clock",
+  "type": "model"
+ },
+ "water_manhole_cover": {
+  "authors": [
+   "Raunox"
+  ],
+  "license": "CC0 1.0",
+  "name": "Water Manhole Cover",
+  "polycount": 6301,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/water_manhole_cover",
+  "type": "model"
+ },
+ "weed_plant_02": {
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "license": "CC0 1.0",
+  "name": "Weed Plant 02",
+  "polycount": 17062,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/weed_plant_02",
+  "type": "model"
+ },
+ "white_rough_plaster": {
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "name": "White Rough Plaster",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/white_rough_plaster",
+  "type": "texture"
+ },
+ "withered_grass": {
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "license": "CC0 1.0",
+  "name": "Withered Grass",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/withered_grass",
+  "type": "texture"
+ },
+ "wood_peeling_paint_weathered": {
+  "authors": [
+   "Rob Tuytel",
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "name": "Wood Peeling Paint Weathered",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/wood_peeling_paint_weathered",
+  "type": "texture"
+ },
+ "wooden_broom": {
+  "authors": [
+   "Balen"
+  ],
+  "license": "CC0 1.0",
+  "name": "Wooden Broom",
+  "polycount": 14258,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/wooden_broom",
+  "type": "model"
+ },
+ "wooden_crate_01": {
+  "authors": [
+   "James Ray Cock"
+  ],
+  "license": "CC0 1.0",
+  "name": "Wooden Crate 01",
+  "polycount": 6576,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/wooden_crate_01",
+  "type": "model"
+ },
+ "wooden_ladder": {
+  "authors": [
+   "Miroslav Turura"
+  ],
+  "license": "CC0 1.0",
+  "name": "Wooden Ladder",
+  "polycount": 8492,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/wooden_ladder",
+  "type": "model"
+ },
+ "wooden_picnic_table": {
+  "authors": [
+   "Ulan Cabanilla"
+  ],
+  "license": "CC0 1.0",
+  "name": "Wooden Picnic Table",
+  "polycount": 10210,
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/wooden_picnic_table",
+  "type": "model"
+ },
+ "worn_asphalt": {
+  "authors": [
+   "Amal Kumar"
+  ],
+  "license": "CC0 1.0",
+  "name": "Worn Asphalt",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/worn_asphalt",
+  "type": "texture"
+ },
+ "worn_brick_wall": {
+  "authors": [
+   "Amal Kumar"
+  ],
+  "license": "CC0 1.0",
+  "name": "Worn Brick Wall",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/worn_brick_wall",
+  "type": "texture"
+ },
+ "worn_concrete_floor": {
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "name": "Worn Concrete Floor",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/worn_concrete_floor",
+  "type": "texture"
+ },
+ "worn_plaster_wall": {
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "name": "Worn Plaster Wall",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/worn_plaster_wall",
+  "type": "texture"
+ },
+ "worn_tile_floor": {
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "name": "Worn Tile Floor",
+  "resolution": "2k",
+  "source": "https://polyhaven.com/a/worn_tile_floor",
+  "type": "texture"
+ }
+}

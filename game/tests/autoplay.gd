@@ -1,0 +1,206 @@
+extends Node
+## Automated play test driven from the command line:
+##   --autotest=practice [--mode=brawl] [--shots=DIR] [--secs=N]   offline match, local player on autopilot
+##   --autotest=host --port=P                                       desktop host, waits for a client, starts match
+##   --autotest=join --addr=A --port=P [--code=ABCD]                joins (WebSocket), plays on autopilot
+##   --autotest=server_create --addr=ws://H:P                       creates a room on a dedicated server, prints the code
+## --name=X sets the nickname (two instances share one settings file).
+## Prints a machine-readable summary line "AUTOTEST RESULT ..." and quits.
+
+var main
+var role := "practice"
+var shots_dir := ""
+var max_secs := 75.0
+var stats := {"tagged": 0, "blocked": 0, "dodged": 0, "picked": 0, "used": 0, "snaps": 0, "tripped": 0, "golden": 0, "errors": 0,
+	"ult": 0, "ult_ready": 0, "ult_denied": 0, "shielded": 0, "double_time": 0, "overtime": 0, "away": 0, "back": 0}
+var _code := ""
+var _t := 0.0
+var _shot_t := 0.0
+var _shot_n := 0
+var _started := false
+var _done := false
+var _port := 7360
+var _addr := "127.0.0.1"
+var _mode := "brawl"
+var _fps_samples: Array[float] = []
+
+
+func begin(m, args: Array) -> void:
+	main = m
+	for a in args:
+		if a.begins_with("--autotest="):
+			role = a.substr(11)
+		elif a.begins_with("--shots="):
+			shots_dir = a.substr(8)
+		elif a.begins_with("--secs="):
+			max_secs = float(a.substr(7))
+		elif a.begins_with("--port="):
+			_port = int(a.substr(7))
+		elif a.begins_with("--addr="):
+			_addr = a.substr(7)
+		elif a.begins_with("--mode="):
+			_mode = a.substr(7)
+		elif a.begins_with("--code="):
+			_code = a.substr(7)
+	if shots_dir != "":
+		DirAccess.make_dir_recursive_absolute(shots_dir)
+	main.autopilot = true
+	Game.event.connect(_on_event)
+	Game.results.connect(_on_results)
+	Game.error.connect(func(t):
+		stats.errors += 1
+		print("AUTOTEST error: ", t))
+	Net.connection_failed.connect(func(r):
+		print("AUTOTEST connection_failed: ", r)
+		_finish(false))
+	print("AUTOTEST begin role=%s mode=%s" % [role, _mode])
+	await get_tree().create_timer(1.0).timeout
+	var settings := {"mode": _mode, "duration": 60, "bots": 3, "difficulty": 2, "powerups": 3}
+	match role:
+		"practice":
+			main.start_practice(settings)
+		"host":
+			settings.bots = 3
+			main.host_lan(_port, settings)
+		"join":
+			if _code == "":
+				Net.join(_addr, _port, Game.profile(), {"t": "quick"})
+			else:
+				main.join_room(Net.normalize_url(_addr, _port), _code)
+		"server_create":
+			settings.bots = 3
+			Net.join(_addr, _port, Game.profile(), {"t": "create", "settings": settings})
+
+
+func _on_event(msg: Dictionary) -> void:
+	var t: String = msg.t
+	if t == "snap":
+		stats.snaps += 1
+		return
+	if stats.has(t):
+		stats[t] += 1
+	if t in ["tagged", "blocked", "picked", "used", "tripped", "golden", "host", "left", "ult", "ult_denied", "shielded", "double_time", "overtime", "away", "back"]:
+		print("AUTOTEST event ", t, " ", JSON.stringify(_short(msg)))
+
+
+func _short(msg: Dictionary) -> Dictionary:
+	var d := msg.duplicate()
+	for k in d.keys():
+		if typeof(d[k]) == TYPE_VECTOR3:
+			d[k] = "v3"
+	return d
+
+
+func _process(dt: float) -> void:
+	if _done:
+		return
+	_t += dt
+	if role == "server_create" and _code == "" and str(Game.room.get("code", "")) != "":
+		_code = str(Game.room.code)
+		print("AUTOTEST room_code %s" % _code)
+	if role in ["host", "server_create"] and not _started and Game.phase == "lobby" and Game.players.size() >= 5:
+		# 1 host + 1 remote client + 3 bots = a full 5-player room
+		var all_ready := true
+		for p in Game.players.values():
+			if not p.bot and int(p.pid) != Net.local_pid and not p.ready:
+				all_ready = false
+		if all_ready:
+			_started = true
+			print("AUTOTEST host starting match with %d players" % Game.players.size())
+			Net.send({"t": "start"})
+	if role == "join" and Game.phase == "lobby" and Game.players.has(Game.my_id) and not Game.players[Game.my_id].ready:
+		Net.send({"t": "ready", "v": true})
+	if Game.phase == "playing":
+		_observe_sync()
+		_fps_samples.append(Engine.get_frames_per_second())
+		_diag_t += dt
+		if _diag_t > 10.0:
+			_diag_t = 0.0
+			_diag()
+		if shots_dir != "":
+			_shot_t += dt
+			if _shot_t > 6.0:
+				_shot_t = 0.0
+				_shot()
+	if _t > max_secs + 30.0:
+		print("AUTOTEST timeout")
+		_finish(false)
+
+
+var _diag_t := 0.0
+## What this client SEES of other players (proves animation/reaction sync, not just events).
+var seen := {"own_pokes": 0, "remote_pokes": 0, "remote_surprised_jumps": 0, "own_surprised_jumps": 0, "surprised_faces": 0}
+var _last_anim := {}
+var _last_face := {}
+
+
+func _observe_sync() -> void:
+	if main.match_node == null:
+		return
+	for p in main.match_node.get_players():
+		var cur: String = p.visual.current
+		var was: String = _last_anim.get(p.id, "")
+		if cur != was:
+			var remote: bool = p.ctrl == Player.Ctrl.REMOTE
+			if cur == "poke":
+				seen["remote_pokes" if remote else "own_pokes"] += 1
+			elif cur == "surprised_jump":
+				seen["remote_surprised_jumps" if remote else "own_surprised_jumps"] += 1
+		_last_anim[p.id] = cur
+		var face: bool = p.visual._face_decal != null and p.visual._face_decal.visible
+		if face and not _last_face.get(p.id, false):
+			seen.surprised_faces += 1
+		_last_face[p.id] = face
+
+
+func _diag() -> void:
+	if main.match_node == null:
+		return
+	var parts := []
+	for p in main.match_node.get_players():
+		var m: String = p.brain.mode if p.brain else "-"
+		parts.append("%s(%s) pos=(%.1f,%.1f,%.1f) st=%d mode=%s v=%.1f" % [p.display_name, ["L", "B", "R"][p.ctrl], p.global_position.x, p.global_position.y, p.global_position.z, p.state, m, Vector3(p.velocity.x, 0, p.velocity.z).length()])
+	print("AUTOTEST diag ", " | ".join(parts))
+	print("AUTOTEST perf fps=%d frame=%.1fms proc=%.1fms phys=%.1fms draws=%d prims=%dk objs=%d nodes=%d vram=%dMB" % [
+		Engine.get_frames_per_second(), 1000.0 / maxf(1.0, Engine.get_frames_per_second()),
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
+		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576])
+
+
+func _shot() -> void:
+	_shot_n += 1
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("%s/%s_%02d.png" % [shots_dir, role, _shot_n])
+
+
+func _on_results(msg: Dictionary) -> void:
+	await get_tree().create_timer(3.5).timeout
+	if shots_dir != "":
+		var img := get_viewport().get_texture().get_image()
+		img.save_png("%s/%s_results.png" % [shots_dir, role])
+	var fps := 0.0
+	for f in _fps_samples:
+		fps += f
+	fps /= maxf(1.0, _fps_samples.size())
+	var st: Array = msg.standings
+	var names := []
+	for s in st:
+		names.append("%s=%d" % [s.name, int(s.score)])
+	print("AUTOTEST standings ", ", ".join(names))
+	if Net.server:
+		print("AUTOTEST server_tag_validation %s" % JSON.stringify(Net.server.tag_stats))
+		print("AUTOTEST server_ult_validation %s" % JSON.stringify(Net.server.ult_stats))
+	print("AUTOTEST bot_nav %s" % JSON.stringify(BotBrain.stats))
+	print("AUTOTEST seen_on_this_client %s" % JSON.stringify(seen))
+	print("AUTOTEST RESULT ok=%s role=%s stats=%s avg_fps=%.1f" % [stats.tagged > 0 and stats.snaps > 0, role, JSON.stringify(stats), fps])
+	_finish(true)
+
+
+func _finish(_ok: bool) -> void:
+	if _done:
+		return
+	_done = true
+	await get_tree().create_timer(0.5).timeout
+	get_tree().quit()

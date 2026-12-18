@@ -1,0 +1,117 @@
+{
+ "ambientcg/AsphaltDamage001": {
+  "author": "ambientCG (Lennart Demes)",
+  "license": "CC0 1.0",
+  "source": "https://ambientcg.com/view?id=AsphaltDamage001"
+ },
+ "ambientcg/ChewingGum001": {
+  "author": "ambientCG (Lennart Demes)",
+  "license": "CC0 1.0",
+  "source": "https://ambientcg.com/view?id=ChewingGum001"
+ },
+ "ambientcg/Leaking001": {
+  "author": "ambientCG (Lennart Demes)",
+  "license": "CC0 1.0",
+  "source": "https://ambientcg.com/view?id=Leaking001"
+ },
+ "ambientcg/Leaking003": {
+  "author": "ambientCG (Lennart Demes)",
+  "license": "CC0 1.0",
+  "source": "https://ambientcg.com/view?id=Leaking003"
+ },
+ "ambientcg/Leaking004": {
+  "author": "ambientCG (Lennart Demes)",
+  "license": "CC0 1.0",
+  "source": "https://ambientcg.com/view?id=Leaking004"
+ },
+ "ambientcg/Leaking006": {
+  "author": "ambientCG (Lennart Demes)",
+  "license": "CC0 1.0",
+  "source": "https://ambientcg.com/view?id=Leaking006"
+ },
+ "ambientcg/Leaking008": {
+  "author": "ambientCG (Lennart Demes)",
+  "license": "CC0 1.0",
+  "source": "https://ambientcg.com/view?id=Leaking008"
+ },
+ "ambientcg/Leaking010A": {
+  "author": "ambientCG (Lennart Demes)",
+  "license": "CC0 1.0",
+  "source": "https://ambientcg.com/view?id=Leaking010A"
+ },
+ "ambientcg/Leaking011B": {
+  "author": "ambientCG (Lennart Demes)",
+  "license": "CC0 1.0",
+  "source": "https://ambientcg.com/view?id=Leaking011B"
+ },
+ "ambientcg/ManholeCover008": {
+  "author": "ambientCG (Lennart Demes)",
+  "license": "CC0 1.0",
+  "source": "https://ambientcg.com/view?id=ManholeCover008"
+ },
+ "ambientcg/TireTracks001": {
+  "author": "ambientCG (Lennart Demes)",
+  "license": "CC0 1.0",
+  "source": "https://ambientcg.com/view?id=TireTracks001"
+ },
+ "font/Barlow-Bold.ttf": {
+  "license": "SIL Open Font License 1.1",
+  "source": "https://github.com/google/fonts/tree/main/ofl/barlow"
+ },
+ "font/Barlow-Regular.ttf": {
+  "license": "SIL Open Font License 1.1",
+  "source": "https://github.com/google/fonts/tree/main/ofl/barlow"
+ },
+ "font/Barlow-SemiBold.ttf": {
+  "license": "SIL Open Font License 1.1",
+  "source": "https://github.com/google/fonts/tree/main/ofl/barlow"
+ },
+ "font/BarlowCondensed-Black.ttf": {
+  "license": "SIL Open Font License 1.1",
+  "source": "https://github.com/google/fonts/tree/main/ofl/barlowcondensed"
+ },
+ "font/BarlowCondensed-Bold.ttf": {
+  "license": "SIL Open Font License 1.1",
+  "source": "https://github.com/google/fonts/tree/main/ofl/barlowcondensed"
+ },
+ "font/BarlowCondensed-ExtraBold.ttf": {
+  "license": "SIL Open Font License 1.1",
+  "source": "https://github.com/google/fonts/tree/main/ofl/barlowcondensed"
+ },
+ "font/Bungee-Regular.ttf": {
+  "license": "SIL Open Font License 1.1",
+  "source": "https://github.com/google/fonts/tree/main/ofl/bungee"
+ },
+ "font/PermanentMarker-Regular.ttf": {
+  "license": "Apache 2.0",
+  "source": "https://github.com/google/fonts/tree/main/apache/permanentmarker"
+ },
+ "font/RubikSprayPaint-Regular.ttf": {
+  "license": "SIL Open Font License 1.1",
+  "source": "https://github.com/google/fonts/tree/main/ofl/rubikspraypaint"
+ },
+ "music/fluffing_a_duck.mp3": {
+  "attribution": "\"Fluffing a Duck\" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "title": "Fluffing a Duck"
+ },
+ "music/local_forecast_elevator.mp3": {
+  "attribution": "\"Local Forecast - Elevator\" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "title": "Local Forecast - Elevator"
+ },
+ "music/monkeys_spinning_monkeys.mp3": {
+  "attribution": "\"Monkeys Spinning Monkeys\" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "title": "Monkeys Spinning Monkeys"
+ },
+ "music/sneaky_snitch.mp3": {
+  "attribution": "\"Sneaky Snitch\" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "title": "Sneaky Snitch"
+ }
+}

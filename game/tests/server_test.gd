@@ -1,0 +1,306 @@
+extends SceneTree
+## Headless unit tests for the authoritative RoomServer. Drives the server exactly like real
+## clients (hello / create / join / state / tag / ult / use messages) and checks the outcome.
+## Run: godot --headless --path . -s res://tests/server_test.gd
+
+const A := 101    # attacker connection
+const V := 202    # victim connection
+const C := 303    # third player connection
+
+var _sent: Array = []
+var _fails := 0
+var _count := 0
+
+
+func _initialize() -> void:
+	print("== poke validation")
+	var F_POKE := RoomServer.F_POKE
+	# victim at origin facing -Z (yaw 0): its seat is on the +Z side
+	_poke_case("rear poke at standoff scores", Vector3(0, 0, 0.64), 0.0, F_POKE, null, 7, "ok", true)
+	_poke_case("poke from the front is blocked", Vector3(0, 0, -0.64), PI, F_POKE, null, 7, "front", false)
+	_poke_case("poke from the side is blocked", Vector3(0.64, 0, 0), PI / 2.0, F_POKE, null, 7, "front", false)
+	_poke_case("attacker behind but facing away is blocked", Vector3(0, 0, 0.64), PI, F_POKE, null, 7, "front", false)
+	_poke_case("poke without the poke animation flag ignored", Vector3(0, 0, 0.64), 0.0, 0, null, 7, "not_poking", false)
+	_poke_case("poke from 2.5 m ignored", Vector3(0, 0, 2.5), 0.0, F_POKE, null, 7, "too_far", false)
+	_poke_case("forged fingertip from 1.14 m is corrected and misses", Vector3(0, 0, 1.14), 0.0, F_POKE,
+		Vector3(0, 0.81, 0.22), 7, "no_contact", false)
+	_dup_case()
+	_broadcast_case()
+	_shield_case()
+	print("== golden finger")
+	_ult_table()
+	_ult_case_full()
+	_ult_not_ready()
+	_ult_self()
+	_ult_range()
+	_ult_dup_and_simultaneous()
+	print("== rooms")
+	_names_case()
+	_reconnect_case()
+	_ice_case()
+	_double_time_and_sudden_death()
+	print("SERVER_TEST %s (%d/%d passed)" % ["PASS" if _fails == 0 else "FAIL", _count - _fails, _count])
+	quit(0 if _fails == 0 else 1)
+
+
+# ---------------------------------------------------------------- helpers
+
+func _server() -> RoomServer:
+	_sent.clear()
+	var s := RoomServer.new()
+	s.dedicated = true
+	s.send_fn = func(pid: int, msg: Dictionary, _rel: bool) -> void: _sent.append([pid, msg])
+	return s
+
+
+func _hello(s: RoomServer, pid: int, name: String, token := "") -> void:
+	s.handle(pid, {"t": "hello", "ver": RoomServer.PROTOCOL, "name": name, "token": token})
+
+
+func _id(s: RoomServer, pid: int) -> int:
+	return int(s.peers[pid].id)
+
+
+func _room(s: RoomServer):
+	return s.rooms.values()[0]
+
+
+## Two (or three) players in a playing room; returns the server.
+func _match(att_pos: Vector3, att_yaw: float, aflags: int, third := false) -> RoomServer:
+	var s := _server()
+	_hello(s, A, "Attacker", "tokA_123456")
+	_hello(s, V, "Victim", "tokV_123456")
+	s.handle(A, {"t": "create", "settings": {"bots": 0, "mode": "brawl", "powerups": 0}})
+	var code: String = s.rooms.keys()[0]
+	s.handle(V, {"t": "join", "code": code})
+	if third:
+		_hello(s, C, "Third", "tokC_123456")
+		s.handle(C, {"t": "join", "code": code})
+	var room = _room(s)
+	room.phase = "playing"
+	room.phase_end = s.now() + 120.0
+	# stream a few state packets so the server has lag-compensation history and the poke flag
+	for i in 3:
+		_state(s, V, Vector3.ZERO, 0.0, 0)
+		_state(s, A, att_pos, att_yaw, aflags)
+		if third:
+			_state(s, C, Vector3(5, 0, 5), 0.0, 0)
+	return s
+
+
+func _state(s: RoomServer, pid: int, pos: Vector3, yaw: float, flags: int) -> void:
+	s.handle(pid, {"t": "state", "id": _id(s, pid), "p": pos, "y": yaw, "v": Vector3.ZERO, "f": flags})
+
+
+func _tip_for(pos: Vector3, yaw: float) -> Vector3:
+	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
+	return pos + fwd * RoomServer.POKE_TIP_FWD + Vector3.UP * RoomServer.POKE_TIP_UP
+
+
+func _tag(s: RoomServer, pos: Vector3, yaw: float, tip, act: int, from := A, to := V) -> void:
+	var t: Vector3 = _tip_for(pos, yaw) if tip == null else tip
+	s.handle(from, {"t": "tag", "a": _id(s, from), "v": _id(s, to), "vt": s.now(), "ap": pos, "tip": t, "act": act})
+
+
+func _ult(s: RoomServer, act: int, from := A, to := V) -> void:
+	s.handle(from, {"t": "ult", "a": _id(s, from), "v": _id(s, to), "vt": s.now(), "act": act})
+
+
+func _p(s: RoomServer, pid: int) -> Dictionary:
+	return _room(s).players[_id(s, pid)]
+
+
+func _report(name: String, ok: bool, info: String) -> void:
+	_count += 1
+	if not ok:
+		_fails += 1
+	print("  [%s] %s   (%s)" % ["PASS" if ok else "FAIL", name, info])
+
+
+func _sent_of(kind: String) -> Array:
+	return _sent.filter(func(e): return e[1].get("t", "") == kind)
+
+
+# ---------------------------------------------------------------- poke cases
+
+func _poke_case(name: String, pos: Vector3, yaw: float, aflags: int, tip, act: int, expect_stat: String, expect_score: bool) -> void:
+	var s := _match(pos, yaw, aflags)
+	_tag(s, pos, yaw, tip, act)
+	var scored: bool = int(_p(s, A).score) > 0
+	var ok: bool = scored == expect_score and int(s.tag_stats.get(expect_stat, 0)) == 1
+	_report(name, ok, "score=%d stats=%s" % [int(_p(s, A).score), JSON.stringify(s.tag_stats)])
+
+
+func _dup_case() -> void:
+	var pos := Vector3(0, 0, 0.64)
+	var s := _match(pos, 0.0, RoomServer.F_POKE)
+	_tag(s, pos, 0.0, null, 42)
+	_p(s, V).invuln_until = 0.0     # even with the victim vulnerable again...
+	_p(s, V).stun_until = 0.0
+	_p(s, A).cooldown_until = 0.0
+	_tag(s, pos, 0.0, null, 42)             # ...re-sending the same action must not score twice
+	_report("one poke action scores at most once", int(_p(s, A).tags) == 1 and int(s.tag_stats.dup_act) == 1,
+		"tags=%d" % int(_p(s, A).tags))
+
+
+func _broadcast_case() -> void:
+	var pos := Vector3(0, 0, 0.64)
+	var s := _match(pos, 0.0, RoomServer.F_POKE)
+	_sent.clear()
+	_tag(s, pos, 0.0, null, 1)
+	var got := {}
+	for e in _sent_of("tagged"):
+		got[e[0]] = e[1]
+	var ok := got.has(A) and got.has(V) and int(got[V].v) == _id(s, V) and int(got[V].pts) >= 1
+	_report("tag result broadcast to every client in the room", ok, "recipients=%s" % [got.keys()])
+
+
+func _shield_case() -> void:
+	var pos := Vector3(0, 0, 0.64)
+	var s := _match(pos, 0.0, RoomServer.F_POKE)
+	_p(s, V).item = "shield"
+	s.handle(V, {"t": "use", "a": _id(s, V)})
+	_tag(s, pos, 0.0, null, 3)
+	_report("shield blocks a valid rear poke", int(_p(s, A).score) == 0 and int(s.tag_stats.shielded) == 1,
+		"score=%d shielded=%d" % [int(_p(s, A).score), int(s.tag_stats.shielded)])
+
+
+# ---------------------------------------------------------------- golden finger
+
+func _ult_table() -> void:
+	# attacker 75 vs opponent scores from the spec: 0, 20, 49, 50, 75, 100
+	var expect := {0: 0, 20: 0, 49: 0, 50: 0, 75: 25, 100: 50}
+	for before in [0, 20, 49, 50, 75, 100]:
+		var r := RoomServer.ult_transaction(75, before)
+		var ok: bool = r[0] == 125 and r[1] == expect[before] and r[1] >= 0
+		_report("ult scoring: attacker 75, opponent %d -> attacker %d, opponent %d" % [before, r[0], r[1]], ok, "lost=%d" % r[2])
+
+
+func _ult_case_full() -> void:
+	var s := _match(Vector3(0, 0, 2.0), 0.0, 0)
+	_p(s, A).score = 75
+	_p(s, V).score = 35
+	_p(s, A).meter = 100.0
+	_sent.clear()
+	_ult(s, 1)
+	var evs := _sent_of("ult")
+	var ok: bool = int(_p(s, A).score) == 125 and int(_p(s, V).score) == 0 and float(_p(s, A).meter) == 0.0 and evs.size() == 2
+	_report("ult activation: 75 vs 35 -> 125 vs 0, meter reset, synced to both clients", ok,
+		"a=%d v=%d meter=%.0f events=%d" % [int(_p(s, A).score), int(_p(s, V).score), float(_p(s, A).meter), evs.size()])
+
+
+func _ult_not_ready() -> void:
+	var s := _match(Vector3(0, 0, 2.0), 0.0, 0)
+	_p(s, A).meter = 99.0
+	_ult(s, 1)
+	_report("ult refused below 100% meter", int(_p(s, A).score) == 0 and int(s.ult_stats.not_ready) == 1, "")
+
+
+func _ult_self() -> void:
+	var s := _match(Vector3(0, 0, 2.0), 0.0, 0)
+	_p(s, A).meter = 100.0
+	_ult(s, 1, A, A)
+	_report("ult cannot target yourself", int(_p(s, A).score) == 0 and int(s.ult_stats.self) == 1 and float(_p(s, A).meter) == 100.0, "")
+
+
+func _ult_range() -> void:
+	var s := _match(Vector3(0, 0, 9.0), 0.0, 0)
+	_p(s, A).meter = 100.0
+	_ult(s, 1)
+	_report("ult refused out of range (9 m)", int(_p(s, A).score) == 0 and int(s.ult_stats.too_far) == 1, "")
+
+
+func _ult_dup_and_simultaneous() -> void:
+	var s := _match(Vector3(0, 0, 2.0), 0.0, 0, true)
+	_state(s, C, Vector3(0, 0, -2.0), PI, 0)
+	_p(s, V).score = 100
+	_p(s, A).meter = 100.0
+	_p(s, C).meter = 100.0
+	_ult(s, 5)               # A finishes V
+	_ult(s, 5)               # duplicate of the same activation
+	_ult(s, 9, C, V)         # C tries to finish V at the same time
+	var ok: bool = int(_p(s, V).score) == 50 and int(_p(s, A).score) == 50 and int(_p(s, C).score) == 0 \
+		and float(_p(s, C).meter) == 100.0 and int(s.ult_stats.dup_act) == 1 and int(s.ult_stats.busy) == 1
+	_report("duplicate activation and a second simultaneous finisher on the same target are refused", ok,
+		"v=%d a=%d c=%d stats=%s" % [int(_p(s, V).score), int(_p(s, A).score), int(_p(s, C).score), JSON.stringify(s.ult_stats)])
+	# while the cinematic runs, pokes involving either player are refused
+	_state(s, A, Vector3(0, 0, 0.64), 0.0, RoomServer.F_POKE)
+	_p(s, V).invuln_until = 0.0
+	_p(s, V).stun_until = 0.0
+	_p(s, A).cooldown_until = 0.0
+	_tag(s, Vector3(0, 0, 0.64), 0.0, null, 77)
+	_report("no pokes on a player locked in a finisher", int(s.tag_stats.in_ult) == 1, "")
+
+
+# ---------------------------------------------------------------- rooms
+
+func _names_case() -> void:
+	var s := _server()
+	_hello(s, A, "BigTater")
+	_hello(s, V, "BigTater")
+	_hello(s, C, "bigtater")
+	s.handle(A, {"t": "create", "settings": {"bots": 2}})
+	var code: String = s.rooms.keys()[0]
+	s.handle(V, {"t": "join", "code": code})
+	s.handle(C, {"t": "join", "code": code})
+	var names := {}
+	var ids := {}
+	for p in _room(s).players.values():
+		names[str(p.name).to_lower()] = true
+		ids[p.id] = true
+	var ok := names.size() == 5 and ids.size() == 5 and names.has("bigtater") and names.has("bigtater 2") and names.has("bigtater 3")
+	_report("duplicate display names become unique (BigTater, BigTater 2, BigTater 3), ids unique", ok, "names=%s" % [names.keys()])
+
+
+func _reconnect_case() -> void:
+	var s := _match(Vector3(0, 0, 0.64), 0.0, RoomServer.F_POKE)
+	var vid := _id(s, V)
+	_p(s, V).score = 7
+	s.peer_disconnected(V)
+	var away: bool = _room(s).players[vid].away
+	var new_pid := 909
+	s.peer_connected(new_pid)
+	_sent.clear()
+	_hello(s, new_pid, "Victim", "tokV_123456")
+	var p: Dictionary = _room(s).players[vid]
+	var resumed := _sent.filter(func(e): return e[0] == new_pid and e[1].get("t", "") == "welcome" and e[1].get("resumed", false))
+	var ok: bool = away and not p.away and p.pid == new_pid and int(p.score) == 7 and resumed.size() == 1 \
+		and _sent.filter(func(e): return e[0] == new_pid and e[1].get("t", "") == "match_start").size() == 1
+	_report("disconnect keeps the slot; same token reconnects to the same player with its score", ok,
+		"away=%s pid=%d score=%d" % [away, int(p.pid), int(p.score)])
+	# slot expires after the grace period
+	s.peer_disconnected(new_pid)
+	_room(s).players[vid].away_t = s.now() - RoomServer.RECONNECT_GRACE - 1.0
+	s.tick(0.016)
+	_report("away slot is released after the grace period", s.rooms.is_empty() or not _room(s).players.has(vid), "")
+
+
+func _ice_case() -> void:
+	var s := _match(Vector3(0, 0, 3.0), 0.0, 0, true)
+	_p(s, C).pos = Vector3(40, 0, 40)      # far away (set directly: a 40 m state jump is refused by the speed check)
+	_p(s, A).item = "ice"
+	s.handle(A, {"t": "use", "a": _id(s, A)})
+	var t := s.now()
+	var ok: bool = float(_p(s, V).power.get("slowed", 0.0)) > t and float(_p(s, C).power.get("slowed", 0.0)) == 0.0 \
+		and float(_p(s, A).power.get("slowed", 0.0)) == 0.0
+	_report("ice cube slows nearby opponents only", ok, "")
+
+
+func _double_time_and_sudden_death() -> void:
+	var s := _match(Vector3(0, 0, 0.64), 0.0, RoomServer.F_POKE)
+	var room = _room(s)
+	room.phase_end = s.now() + 10.0
+	s.tick(0.016)
+	_tag(s, Vector3(0, 0, 0.64), 0.0, null, 1)
+	_report("final 30 s: pokes score double", room.double_time and int(_p(s, A).score) == 2, "score=%d" % int(_p(s, A).score))
+	# tie at the buzzer -> overtime; next score ends it
+	_p(s, V).score = int(_p(s, A).score)
+	room.phase_end = s.now() - 0.01
+	s.tick(0.016)
+	var ot: bool = room.overtime and room.phase == "playing"
+	_p(s, V).invuln_until = 0.0
+	_p(s, V).stun_until = 0.0
+	_p(s, A).cooldown_until = 0.0
+	_state(s, A, Vector3(0, 0, 0.64), 0.0, RoomServer.F_POKE)
+	_tag(s, Vector3(0, 0, 0.64), 0.0, null, 2)
+	_report("tie at the buzzer -> sudden death, next poke wins", ot and room.phase == "results", "phase=%s" % room.phase)

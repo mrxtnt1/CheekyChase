@@ -1,0 +1,14 @@
+# Render.com blueprint (https://render.com): New > Blueprint, point it at this repository.
+# Builds server/Dockerfile from the repository root; the builds/ folder must be committed
+# (run tools/build_all.ps1 first). Free instances sleep when idle; a paid one stays up.
+services:
+  - type: web
+    name: cheeky-chase
+    runtime: docker
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    numInstances: 1
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"
