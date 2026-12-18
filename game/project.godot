@@ -22,6 +22,11 @@ Net="*res://autoload/net.gd"
 Game="*res://autoload/game.gd"
 Vfx="*res://autoload/vfx.gd"
 
+[cheeky]
+
+server_url="wss://cheeky-chase-server.onrender.com/ws"
+web_url="https://cheeky-chase.vercel.app/"
+
 [display]
 
 window/size/viewport_width=1920

@@ -247,9 +247,10 @@ func set_music_duck(amount_db: float) -> void:
 func play_ambience(on := true) -> void:
 	if _headless:
 		return
-	var files := ["ambience/wind_loop.wav", "ambience/birds_loop.wav"]
-	var vols := [-8.0, -14.0]
-	for i in 2:
+	# birds only: the old wind/traffic noise loop sounded like sea surf and was removed
+	var files := ["ambience/birds_loop.wav"]
+	var vols := [-14.0]
+	for i in files.size():
 		var a := _amb[i]
 		if on:
 			# looping is set in the .wav import settings (edit/loop_mode), which also works for

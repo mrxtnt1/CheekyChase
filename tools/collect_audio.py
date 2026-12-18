@@ -277,11 +277,11 @@ def main():
         p = OUT / "synth" / f"{name}.wav"
         write_wav(p, x)
         sources.append({"file": str(p.relative_to(ROOT / "game")).replace("\\", "/"), "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)", "license": "CC0 1.0 (project original)"})
-    wind = ambience_wind()
-    write_wav(OUT / "ambience" / "wind_loop.wav", wind)
-    b = birds(wind.shape[1] / SR)
+    # the wind/traffic noise bed (ambience_wind) was removed from the game: it read as sea surf.
+    # 22.5 s = the loop length it used to set, so the birds loop stays the same length.
+    b = birds(22.5)
     write_wav(OUT / "ambience" / "birds_loop.wav", b)
-    for f in ("wind_loop", "birds_loop"):
+    for f in ("birds_loop",):
         sources.append({"file": f"assets/audio/ambience/{f}.wav", "source": "Original (procedurally synthesized, tools/collect_audio.py)", "license": "CC0 1.0 (project original)"})
     (OUT / "AUDIO_SOURCES.json").write_text(json.dumps(sources, indent=1))
     print("copied/synth", len(sources))
