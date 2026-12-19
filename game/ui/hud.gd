@@ -48,6 +48,18 @@ var _last_count := -1
 var _hurry_said := false
 var _settings_open := false
 var _ult_was_ready := false
+# Golden Finger block timing bar (shown to the victim during the finisher)
+const QTE_W := 560.0
+var _qte: Control
+var _qte_title: Label
+var _qte_sub: Label
+var _qte_zone: ColorRect
+var _qte_marker: ColorRect
+var _qte_on := false
+var _qte_pressed := ""              # "" | "ok" | "early"
+var _qte_start := 0.0               # server time the finisher started
+var _qte_from := 0.0                # cinematic time at the bar's left edge
+var _qte_to := 0.0                  # cinematic time at the bar's right edge
 
 
 func _ready() -> void:
@@ -57,6 +69,7 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	_build_cinematic()
+	_build_qte()
 	_build_top()
 	_build_bottom()
 	_build_feed()
@@ -123,6 +136,103 @@ func _build_cinematic() -> void:
 	_letter_bot.offset_top = 0
 	_letter_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_letter_bot)
+
+
+## Block timing bar: a marker slides toward the impact; pressing Block while it is inside the gold
+## zone blocks the Golden Finger. One press only.
+func _build_qte() -> void:
+	_qte = Control.new()
+	_qte.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_qte.offset_left = -QTE_W / 2.0
+	_qte.offset_right = QTE_W / 2.0
+	_qte.offset_top = -270
+	_qte.offset_bottom = -120
+	_qte.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_qte.visible = false
+	_root.add_child(_qte)
+	_qte_title = UIKit.label("", 44, GOLD, UIKit.display(), HORIZONTAL_ALIGNMENT_CENTER)
+	_qte_title.position = Vector2(0, 0)
+	_qte_title.size = Vector2(QTE_W, 56)
+	_qte_title.add_theme_constant_override("outline_size", 14)
+	_qte_title.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.04))
+	_qte.add_child(_qte_title)
+	_qte_sub = UIKit.label("", 19, UIKit.PAPER, UIKit.font("Barlow-Bold"), HORIZONTAL_ALIGNMENT_CENTER)
+	_qte_sub.position = Vector2(0, 54)
+	_qte_sub.size = Vector2(QTE_W, 28)
+	_qte_sub.add_theme_constant_override("outline_size", 6)
+	_qte_sub.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_qte.add_child(_qte_sub)
+	var track := ColorRect.new()
+	track.color = Color(0.05, 0.05, 0.07, 0.85)
+	track.position = Vector2(0, 96)
+	track.size = Vector2(QTE_W, 26)
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_qte.add_child(track)
+	_qte_zone = ColorRect.new()
+	_qte_zone.color = Color(1.0, 0.78, 0.18, 0.9)
+	_qte_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(_qte_zone)
+	_qte_marker = ColorRect.new()
+	_qte_marker.color = UIKit.PAPER
+	_qte_marker.size = Vector2(8, 42)
+	_qte_marker.position = Vector2(0, 88)
+	_qte_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_qte.add_child(_qte_marker)
+
+
+## The local player is the victim of a Golden Finger: show the block timing bar.
+func ult_qte_begin(start: float, impact: float, window: float) -> void:
+	_qte_on = true
+	_qte_pressed = ""
+	_qte_start = start
+	_qte_from = 0.3
+	_qte_to = impact + 0.2
+	var span := _qte_to - _qte_from
+	var z0 := (impact - window - _qte_from) / span * QTE_W
+	var z1 := (impact + RoomServer.ULT_BLOCK_LATE - _qte_from) / span * QTE_W
+	_qte_zone.position = Vector2(z0, 0)
+	_qte_zone.size = Vector2(z1 - z0, 26)
+	_qte_title.text = "BLOCK IT!"
+	_qte_title.add_theme_color_override("font_color", GOLD)
+	_qte_sub.text = "Press [%s] when the marker is in the gold zone - one try only!" % Settings.binding_text("block")
+	_qte_marker.color = UIKit.PAPER
+	_qte.modulate.a = 1.0
+	_qte.visible = true
+
+
+func ult_qte_pressed(in_window: bool) -> void:
+	if not _qte_on or _qte_pressed != "":
+		return
+	_qte_pressed = "ok" if in_window else "early"
+	_qte_title.text = "BLOCKING..." if in_window else "TOO EARLY!"
+	_qte_title.add_theme_color_override("font_color", UIKit.GREEN if in_window else UIKit.RED)
+	_qte_marker.color = UIKit.GREEN if in_window else UIKit.RED
+
+
+## The server ruled on the Golden Finger the local player was the victim of.
+func ult_qte_end(outcome: String) -> void:
+	if not _qte_on:
+		return
+	_qte_on = false
+	if outcome == "blocked":
+		_qte_title.text = "BLOCKED!"
+		_qte_title.add_theme_color_override("font_color", UIKit.GREEN)
+	elif outcome == "hit" and _qte_pressed != "early":
+		_qte_title.text = "TOO LATE!"
+		_qte_title.add_theme_color_override("font_color", UIKit.RED)
+	_qte_sub.text = ""
+	var tw := _qte.create_tween()
+	tw.tween_interval(0.0 if outcome == "cancel" else 0.7)
+	tw.tween_property(_qte, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(func(): _qte.visible = false)
+
+
+func _update_qte() -> void:
+	if not _qte_on or _qte_pressed != "":
+		return
+	var ut := Net.server_time() - _qte_start
+	var k := clampf((ut - _qte_from) / (_qte_to - _qte_from), 0.0, 1.0)
+	_qte_marker.position.x = k * QTE_W - _qte_marker.size.x * 0.5
 
 
 func _build_top() -> void:
@@ -422,6 +532,7 @@ func _process(_dt: float) -> void:
 	_board.visible = Input.is_action_pressed("scoreboard") and not is_blocking()
 	if _board.visible:
 		_fill_board()
+	_update_qte()
 	_update_conn()
 
 
@@ -472,9 +583,11 @@ func _hint_text(lp: Player) -> String:
 		return ""
 	if lp.exhausted:
 		return "Out of breath! Stamina recovers faster standing still"
-	return "%s poke from behind  |  %s fake  |  %s dodge  |  %s slide  |  %s sprint  |  %s item  |  %s Golden Finger" % [
-		Settings.binding_text("poke"), Settings.binding_text("feint"), Settings.binding_text("dodge"), Settings.binding_text("crouch"),
-		Settings.binding_text("sprint"), Settings.binding_text("use_item"), Settings.binding_text("ultimate")]
+	if lp.state == Player.St.GUARD:
+		return "Guarding your behind! Release %s to run" % Settings.binding_text("block")
+	return "%s poke from behind  |  %s guard  |  %s fake  |  %s dodge  |  %s slide  |  %s sprint  |  %s item  |  %s Golden Finger" % [
+		Settings.binding_text("poke"), Settings.binding_text("block"), Settings.binding_text("feint"), Settings.binding_text("dodge"),
+		Settings.binding_text("crouch"), Settings.binding_text("sprint"), Settings.binding_text("use_item"), Settings.binding_text("ultimate")]
 
 
 func _fmt(t: float) -> String:
@@ -678,7 +791,9 @@ func cinematic(on: bool, attacker: bool) -> void:
 	for c in [_scores_box, _item_panel, _powers_box, _feed, _timer_box, _hint, _meter.get_parent()]:
 		tw.tween_property(c, "modulate:a", 0.0 if on else 1.0, 0.25)
 	if on:
-		banner("GOLDEN FINGER!", "You unleashed it!" if attacker else "Uh oh...", GOLD, 1.4)
+		banner("GOLDEN FINGER!", "You unleashed it!" if attacker else "Uh oh... block it!", GOLD, 1.4)
+	elif _qte_on:
+		ult_qte_end("cancel")
 
 
 func on_match_start(msg: Dictionary) -> void:
@@ -775,8 +890,8 @@ func _show_results(msg: Dictionary) -> void:
 		nv.add_theme_constant_override("separation", -4)
 		nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nv.add_child(UIKit.label(str(s.name), 24, fc, UIKit.font("Barlow-Bold")))
-		var stats := "%d tags  |  poked %d  |  best combo %d  |  Golden Fingers %d  |  dodges %d" % [int(s.tags), int(s.tagged),
-			int(s.best_combo), int(s.get("ults", 0)), int(s.get("dodges", 0))]
+		var stats := "%d tags  |  poked %d  |  best combo %d  |  Golden Fingers %d  |  dodges %d  |  blocks %d" % [int(s.tags),
+			int(s.tagged), int(s.best_combo), int(s.get("ults", 0)), int(s.get("dodges", 0)), int(s.get("blocks", 0))]
 		nv.add_child(UIKit.label(stats, 15, Color(fc, 0.75)))
 		h.add_child(nv)
 		h.add_child(UIKit.label(str(s.score), 38, fc, UIKit.display()))

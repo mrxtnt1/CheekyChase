@@ -139,6 +139,7 @@ func _build_loading() -> void:
 	var l1 := UIKit.label("CHEEKY CHASE", 84, UIKit.PAPER, UIKit.spray(), HORIZONTAL_ALIGNMENT_CENTER)
 	v.add_child(l1)
 	var tips := ["Tip: pokes only count from behind.", "Tip: fill the Golden Finger meter, get close, press R.",
+		"Tip: hold V to guard your behind.", "Tip: a well-timed V blocks a Golden Finger.",
 		"Tip: the balconies loop all the way around the courtyard.", "Tip: dodge-rolls make you briefly untouchable.",
 		"Tip: a fake (RMB) baits nervous dodgers.", "Tip: an Ice Cube chills everyone near you.", "Tip: the last 30 seconds score double."]
 	var tl := UIKit.label("Opening the rec club   |   " + tips[randi() % tips.size()], 20, UIKit.PAPER_DIM, null, HORIZONTAL_ALIGNMENT_CENTER)

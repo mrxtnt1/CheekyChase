@@ -217,6 +217,11 @@ func request_ult(attacker: Player, victim: Player, vt: float, act: int) -> void:
 	Net.send({"t": "ult", "a": attacker.id, "v": victim.id, "vt": vt, "act": act})
 
 
+## Golden Finger victim's answer: when Block was pressed (server clock), or -1 for "no block".
+func request_ult_block(victim: Player, press_time: float) -> void:
+	Net.send({"t": "ult_block", "v": victim.id, "pt": press_time})
+
+
 func use_item(p: Player, _kind: String, pos: Vector3) -> void:
 	Net.send({"t": "use", "a": p.id, "pos": pos})
 
@@ -298,6 +303,26 @@ func _on_event(msg: Dictionary) -> void:
 			_on_tagged(msg)
 		"ult":
 			_on_ult(msg)
+		"ult_hit":
+			_on_ult_result("hit", msg)
+		"ult_blocked":
+			_on_ult_result("blocked", msg)
+		"ult_cancel":
+			_on_ult_result("cancel", msg)
+		"guarded":
+			var ga := _player(msg.a)
+			var gv := _player(msg.v)
+			if ga and ga.is_owned():
+				ga.on_blocked(msg.dir)
+			if gv:
+				var seat := gv.visual.rear_zone_center()
+				Vfx.impact(self, seat, Color(1.0, 0.6, 0.2))
+				Audio.play_at("bonk", seat, -2.0, 1.1)
+				Audio.play_at("boing", seat, -8.0, 1.2)
+			if hud and _is_local(ga):
+				hud.popup("GUARDED! They covered their behind!", Color(1.0, 0.6, 0.3))
+			elif hud and _is_local(gv):
+				hud.popup("BLOCKED! Nice guard!", Color(1.0, 0.75, 0.3))
 		"ult_ready":
 			var r := _player(msg.id)
 			if r:
@@ -533,17 +558,49 @@ func _on_ult(msg: Dictionary) -> void:
 		return
 	var vpos: Vector3 = msg.pos
 	var vyaw := float(msg.yaw)
+	var window := float(msg.get("window", 0.3))
 	if a.is_owned():
-		a.begin_ult("a", float(msg.start), float(msg.dur), float(msg.impact), vpos, vyaw)
+		a.begin_ult("a", float(msg.start), float(msg.dur), float(msg.impact), vpos, vyaw, window)
 	if v.is_owned():
-		v.begin_ult("v", float(msg.start), float(msg.dur), float(msg.impact), vpos, vyaw)
+		v.begin_ult("v", float(msg.start), float(msg.dur), float(msg.impact), vpos, vyaw, window)
 	a.meter = 0
 	var cine := UltCinematic.new()
 	cine.setup(self, a, v, msg)
 	add_child(cine)
+	_cinematics = _cinematics.filter(func(c): return is_instance_valid(c))
 	_cinematics.append(cine)
 	if hud:
 		hud.feed("%s unleashed the GOLDEN FINGER on %s!" % [a.display_name, v.display_name])
+		if _is_local(v):
+			hud.ult_qte_begin(float(msg.start), float(msg.impact), window)
+
+
+## Server ruling on a Golden Finger: "hit" (points land), "blocked" (the victim shoved it away) or
+## "cancel" (someone left mid-finisher).
+func _on_ult_result(outcome: String, msg: Dictionary) -> void:
+	var a := _player(msg.a)
+	var v := _player(msg.v)
+	var dir: Vector3 = msg.get("dir", Vector3.ZERO)
+	for p in [a, v]:
+		if p and p.is_owned():
+			p.ult_resolved(outcome, dir)
+	if v and msg.has("meter"):
+		v.meter = int(msg.meter)
+	for c in _cinematics:
+		if is_instance_valid(c) and c.a == a and c.v == v:
+			c.resolve(outcome, msg)
+	if hud == null:
+		return
+	if _is_local(v):
+		hud.ult_qte_end(outcome)
+	if a == null or v == null:
+		return
+	match outcome:
+		"hit":
+			hud.feed("%s GOLDEN FINGERED %s!  +%d / -%d" % [a.display_name, v.display_name, int(msg.gain), int(msg.loss)])
+			hud.refresh_scores()
+		"blocked":
+			hud.feed("%s BLOCKED %s's Golden Finger!" % [v.display_name, a.display_name])
 
 
 ## Cartoon "!" that pops above a surprised character's head.

@@ -1,8 +1,10 @@
 class_name UltCinematic
 extends Node3D
 ## Presentation of a server-confirmed Golden Finger finisher, run on every client from the server's
-## start time: golden aura on the attacker's hand, slowed poke, impact flash + shockwave, score
-## pop-ups. Only the two involved players get the cinematic camera and letterbox; everyone else keeps
+## start time: golden aura on the attacker's hand, slowed poke, then at the impact moment either the
+## hit (flash + shockwave + score pop-ups) or, if the victim blocked it in time, the block (the finger
+## bounces off and the attacker is shoved away). The impact waits for the server's ruling.
+## Only the two involved players get the cinematic camera and letterbox; everyone else keeps
 ## full control and just sees the in-world effects.
 
 const GOLD := Color(1.0, 0.8, 0.2)
@@ -14,8 +16,10 @@ var start := 0.0
 var dur := 3.0
 var impact := 1.9
 var vyaw := 0.0
-var gain := 50
+var gain := 15
 var loss := 0
+var outcome := ""                # "" until the server rules: "hit" | "blocked" | "cancel"
+var _outcome_t := 0.0
 var _impacted := false
 var _aura_t := 0.0
 var _light: OmniLight3D
@@ -31,9 +35,20 @@ func setup(m: Match, attacker: Player, victim: Player, msg: Dictionary) -> void:
 	dur = float(msg.dur)
 	impact = float(msg.impact)
 	vyaw = float(msg.yaw)
-	gain = int(msg.get("gain", 50))
+	gain = int(msg.get("gain", 15))
 	loss = int(msg.get("loss", 0))
 	name = "UltCinematic"
+
+
+## The server ruled: hit (with the final points), blocked or cancelled.
+func resolve(result: String, msg: Dictionary) -> void:
+	if outcome != "":
+		return
+	outcome = result
+	_outcome_t = Net.server_time() - start
+	if result == "hit":
+		gain = int(msg.get("gain", gain))
+		loss = int(msg.get("loss", loss))
 
 
 func _ready() -> void:
@@ -62,7 +77,7 @@ func _process(dt: float) -> void:
 	var ut := Net.server_time() - start
 	var tip := a.visual.fingertip()
 	_light.global_position = tip
-	if ut > 0.25 and ut < impact:
+	if ut > 0.25 and (ut < impact or outcome == ""):
 		_aura_t -= dt
 		if _aura_t <= 0.0:
 			_aura_t = 0.045
@@ -70,9 +85,17 @@ func _process(dt: float) -> void:
 		_light.light_energy = lerpf(_light.light_energy, 3.0, minf(1.0, dt * 4.0))
 	elif _impacted:
 		_light.light_energy = move_toward(_light.light_energy, 0.0, dt * 5.0)
-	if not _impacted and ut >= impact:
+	if not _impacted and ut >= impact and outcome != "":
 		_impacted = true
-		_do_impact()
+		if outcome == "hit":
+			_do_impact()
+		elif outcome == "blocked":
+			_do_block()
+	# blocked or cancelled: wrap up early; no ruling at all (lost connection): give up after a while
+	if (outcome == "blocked" and ut >= maxf(impact, _outcome_t) + 0.9) or outcome == "cancel" \
+			or (outcome == "" and ut > impact + 1.5):
+		_finish()
+		return
 	if _involved:
 		var mid := (a.global_position + v.global_position) * 0.5 + Vector3.UP * 1.1
 		if _impacted:
@@ -111,6 +134,25 @@ func _do_impact() -> void:
 			arena.hud.popup("+%d  GOLDEN FINGER!" % gain, GOLD, 1.6)
 		elif lp == v:
 			arena.hud.popup("-%d  GOLDEN FINGERED by %s!" % [loss, a.display_name], Color(1, 0.45, 0.4), 1.6)
+
+
+func _do_block() -> void:
+	var seat := v.visual.rear_zone_center()
+	Vfx.impact(arena, seat, Color(1.0, 0.6, 0.2))
+	Vfx.shockwave(arena, v.global_position + Vector3.UP * 0.05, Color(1.0, 0.6, 0.2), 3.5, 0.4)
+	Audio.play_at("bonk", seat, 0.0, 0.9)
+	Audio.play_at("boing", seat, -2.0)
+	Audio.play_at("wah_wah", a.global_position + Vector3.UP, -4.0)
+	_title(v, "BLOCKED!", Color(1.0, 0.65, 0.25), 1.2)
+	a.visual.set_expression("surprised", true, 1.6)
+	if _involved:
+		arena.camera_rig.add_trauma(0.5)
+	if arena.hud:
+		var lp := arena.local_player
+		if lp == v:
+			arena.hud.popup("GOLDEN FINGER BLOCKED!", Color(1.0, 0.75, 0.3), 1.6)
+		elif lp == a:
+			arena.hud.popup("BLOCKED! %s shoved your Golden Finger away!" % v.display_name, Color(1, 0.45, 0.4), 1.6)
 
 
 ## Floating 3D text over a character (visible to every client).

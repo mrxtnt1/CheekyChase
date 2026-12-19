@@ -280,7 +280,8 @@ static func _room_settings_ui(parent: VBoxContainer, s: Dictionary, training := 
 	parent.add_child(_row("Bots", option(bot_items, clampi(int(s.bots) - bot_min, 0, bot_items.size() - 1), func(i):
 		s.bots = i + bot_min
 		changed.call()), 170))
-	parent.add_child(_row("Bot difficulty", option(["Easy", "Normal", "Hard"], int(s.difficulty), func(i):
+	# difficulty sets how forgiving pokes and blocks are for everyone, and how sharp the bots play
+	parent.add_child(_row("Difficulty", option(["Easy", "Medium", "Hard"], int(s.difficulty), func(i):
 		s.difficulty = i
 		changed.call()), 170))
 	parent.add_child(_row("Power-ups", option(POWERUP_NAMES, int(s.powerups), func(i):
@@ -609,10 +610,12 @@ static func howto(main) -> Control:
 	var k := func(a: String) -> String: return "[color=#ffb43c]%s[/color]" % Settings.binding_text(a)
 	txt.text = """[b]Goal:[/b] sneak up behind the other grown-ups and give them a cartoon finger-poke on the seat of their (fully clothed) trousers. Most points when the timer runs out wins.
 
-[b]Poke (%s)[/b] only counts from behind - from the front you get blocked and stumble. [b]Fake (%s)[/b] baits dodges. [b]Dodge (%s)[/b] is a roll with a moment of invulnerability.
+[b]Poke (%s)[/b] only counts from behind - from the front you get blocked. Aim roughly at someone and the poke locks on and lunges in; the [b]Difficulty[/b] setting decides how forgiving it is (Easy is very generous). [b]Fake (%s)[/b] baits dodges. [b]Dodge (%s)[/b] is a roll with a moment of invulnerability.
+[b]Guard (%s):[/b] hold it to cover your behind - pokes bounce off. You shuffle slowly and it drains stamina, so you cannot hide forever.
 [b]Sprint (%s)[/b] uses stamina. [b]Crouch (%s)[/b] while sprinting to [b]slide[/b]. [b]Jump (%s)[/b] onto benches, stairs and balconies. [b]1-4[/b] emotes, [b]Tab[/b] scoreboard.
 
-[b]GOLDEN FINGER (%s):[/b] your meter (bottom of the screen) fills from pokes, dodges, combos, streaks and some snacks. At 100%% get within 4 m of anyone and press %s: a short slow-motion finisher worth [b]+50[/b] to you and [b]-50[/b] to them (never below 0).
+[b]GOLDEN FINGER (%s):[/b] your meter (bottom of the screen) fills from pokes, dodges, blocks, combos, streaks and some snacks. At 100%% get within 4 m of anyone and press %s: a short slow-motion finisher worth [b]+15[/b] to you and [b]-10[/b] to them (never below 0).
+[b]Blocking a Golden Finger:[/b] if one is coming for you, press %s when the marker hits the gold zone - one try only, and pressing too early wastes it. A block knocks the attacker flat and fills your meter.
 
 [b]Power-ups[/b] float around the arena - walk into one, use it with %s:
 Banana (speed + slippery peel trap), Fizz Energy Drink (endless stamina), Ghost Chili (longer, faster pokes), Bubble Shield (blocks pokes), Rocket Sneakers (much faster), Choco Bar (stamina, cures chill, +meter), Ice Cube (chills nearby rivals), Golden Star (+40%% meter).
@@ -624,8 +627,8 @@ Banana (speed + slippery peel trap), Fizz Energy Drink (endless stamina), Ghost 
 [color=#ff7a2f]Golden Finger Frenzy[/color] - the meter charges much faster.
 [color=#ff7a2f]Power-up Chaos[/color] - power-ups everywhere, respawning fast.
 [color=#ff7a2f]Golden Sneakers[/color] - the wearer scores double; poke them to steal the sneakers.
-[color=#ff7a2f]Bounty Hunt[/color] - the leader carries a bounty worth +2.""" % [k.call("poke"), k.call("feint"), k.call("dodge"), k.call("sprint"),
-		k.call("crouch"), k.call("jump"), k.call("ultimate"), k.call("ultimate"), k.call("use_item")]
+[color=#ff7a2f]Bounty Hunt[/color] - the leader carries a bounty worth +2.""" % [k.call("poke"), k.call("feint"), k.call("dodge"), k.call("block"),
+		k.call("sprint"), k.call("crouch"), k.call("jump"), k.call("ultimate"), k.call("ultimate"), k.call("block"), k.call("use_item")]
 	sc.add_child(txt)
 	col.add_child(sc)
 	col.add_child(UIKit.button("BACK", func(): main.show_screen("main"), 200))

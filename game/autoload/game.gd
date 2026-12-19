@@ -155,13 +155,16 @@ func _on_message(msg: Dictionary) -> void:
 				if players.has(pid) and d.size() > 7:
 					players[pid]["meter"] = int(d[7])
 			event.emit(msg)
-		"tagged", "ult":
+		"ult":
+			# the Golden Finger spends the meter now; its points arrive with "ult_hit" at the impact
+			if players.has(int(msg.a)):
+				players[int(msg.a)]["meter"] = 0
+			event.emit(msg)
+		"tagged", "ult_hit":
 			var a := int(msg.a)
 			if players.has(a):
 				players[a]["score"] = msg.score
 				players[a]["tags"] = int(players[a].get("tags", 0)) + 1
-				if msg.t == "ult":
-					players[a]["meter"] = 0
 			var v := int(msg.v)
 			if players.has(v):
 				players[v]["score"] = msg.vscore

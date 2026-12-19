@@ -1,6 +1,6 @@
 extends Node
 ## Automated play test driven from the command line:
-##   --autotest=practice [--mode=brawl] [--shots=DIR] [--secs=N]   offline match, local player on autopilot
+##   --autotest=practice [--mode=brawl] [--difficulty=0..2] [--shots=DIR] [--secs=N]   offline match, local player on autopilot
 ##   --autotest=host --port=P                                       desktop host, waits for a client, starts match
 ##   --autotest=join --addr=A --port=P [--code=ABCD]                joins (WebSocket), plays on autopilot
 ##   --autotest=server_create --addr=ws://H:P                       creates a room on a dedicated server, prints the code
@@ -12,7 +12,7 @@ var role := "practice"
 var shots_dir := ""
 var max_secs := 75.0
 var stats := {"tagged": 0, "blocked": 0, "dodged": 0, "picked": 0, "used": 0, "snaps": 0, "tripped": 0, "golden": 0, "errors": 0,
-	"ult": 0, "ult_ready": 0, "ult_denied": 0, "shielded": 0, "double_time": 0, "overtime": 0, "away": 0, "back": 0}
+	"ult": 0, "ult_ready": 0, "ult_denied": 0, "ult_hit": 0, "ult_blocked": 0, "guarded": 0, "shielded": 0, "double_time": 0, "overtime": 0, "away": 0, "back": 0}
 var _code := ""
 var _t := 0.0
 var _shot_t := 0.0
@@ -22,6 +22,7 @@ var _done := false
 var _port := 7360
 var _addr := "127.0.0.1"
 var _mode := "brawl"
+var _difficulty := 2
 var _fps_samples: Array[float] = []
 
 
@@ -40,6 +41,8 @@ func begin(m, args: Array) -> void:
 			_addr = a.substr(7)
 		elif a.begins_with("--mode="):
 			_mode = a.substr(7)
+		elif a.begins_with("--difficulty="):
+			_difficulty = clampi(int(a.substr(13)), 0, 2)
 		elif a.begins_with("--code="):
 			_code = a.substr(7)
 	if shots_dir != "":
@@ -55,7 +58,7 @@ func begin(m, args: Array) -> void:
 		_finish(false))
 	print("AUTOTEST begin role=%s mode=%s" % [role, _mode])
 	await get_tree().create_timer(1.0).timeout
-	var settings := {"mode": _mode, "duration": 60, "bots": 3, "difficulty": 2, "powerups": 3}
+	var settings := {"mode": _mode, "duration": 60, "bots": 3, "difficulty": _difficulty, "powerups": 3}
 	match role:
 		"practice":
 			main.start_practice(settings)
@@ -79,7 +82,7 @@ func _on_event(msg: Dictionary) -> void:
 		return
 	if stats.has(t):
 		stats[t] += 1
-	if t in ["tagged", "blocked", "picked", "used", "tripped", "golden", "host", "left", "ult", "ult_denied", "shielded", "double_time", "overtime", "away", "back"]:
+	if t in ["tagged", "blocked", "picked", "used", "tripped", "golden", "host", "left", "ult", "ult_denied", "ult_hit", "ult_blocked", "guarded", "shielded", "double_time", "overtime", "away", "back"]:
 		print("AUTOTEST event ", t, " ", JSON.stringify(_short(msg)))
 
 

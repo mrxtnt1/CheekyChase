@@ -27,6 +27,8 @@ var _item_goal_t := 0.0
 var _bad_items: Array = []              # [pos, until] pickups we failed to reach
 var _dodge_cd := 0.0
 var _feint_cd := 0.0
+var _guard_t := 0.0                    # seconds left holding the guard
+var _seen_poke := ""                    # "<id>:<action>" of the last incoming poke we reacted to
 var _rng := RandomNumberGenerator.new()
 var _wander_t := 0.0
 var _item_t := 0.0
@@ -63,7 +65,7 @@ func _nav_ready() -> bool:
 
 func get_input() -> Dictionary:
 	var inp := {"move": Vector3.ZERO, "sprint": false, "jump": false, "crouch": false, "dodge": false, "poke": false,
-		"feint": false, "use": false, "interact": false, "emote": -1, "ult": false}
+		"feint": false, "use": false, "interact": false, "emote": -1, "ult": false, "block": false, "block_pressed": false}
 	if me.frozen or me.arena == null or not me.arena.is_playing() or me.state == Player.St.ULT:
 		return inp
 	var dt := me.get_physics_process_delta_time()
@@ -76,17 +78,29 @@ func get_input() -> Dictionary:
 	_item_t -= dt
 	_emote_cd -= dt
 	_ult_cd -= dt
+	_guard_t -= dt
 	if _think <= 0.0:
 		_think = _reaction()
 		_decide()
 	var pos := me.global_position
-	# --- threats: someone right behind us winding up -> dodge
+	# --- threats: someone close winding up a poke -> dodge, or cover up if they are behind us.
+	# Decided ONCE per incoming poke (rolling every frame made every bot dodge almost every poke).
 	var threat := _closest_threat()
-	if threat and _dodge_cd <= 0.0:
-		var d := threat.global_position.distance_to(pos)
-		if d < 2.1 and threat.state in [Player.St.POKE, Player.St.FEINT] and _rng.randf() < [0.15, 0.4, 0.7][difficulty]:
-			inp.dodge = true
-			_dodge_cd = 1.2
+	if threat and threat.state in [Player.St.POKE, Player.St.FEINT] and threat.global_position.distance_to(pos) < 2.1:
+		var key := "%d:%d" % [threat.id, threat.action_seq]
+		if key != _seen_poke:
+			_seen_poke = key
+			var r := _rng.randf()
+			var to_t := threat.global_position - pos
+			to_t.y = 0
+			var from_behind := me.forward().dot(to_t.normalized()) < 0.0
+			if r < [0.15, 0.3, 0.45][difficulty] and _dodge_cd <= 0.0:
+				inp.dodge = true
+				_dodge_cd = 1.2
+			elif r < [0.25, 0.5, 0.75][difficulty] and from_behind and me.stamina > Player.GUARD_MIN_STAMINA + 8.0:
+				_guard_t = _rng.randf_range(0.5, 0.9)
+	if _guard_t > 0.0:
+		inp.block = true
 	# --- goal & path
 	var dest := goal
 	if mode == "chase" and _valid(target):
@@ -105,7 +119,8 @@ func get_input() -> Dictionary:
 			aim.y = 0
 			move = aim.normalized() if aim.length() > 0.6 else to_t.normalized()
 		var behind := me._behind(target)
-		if dist < Player.POKE_REACH * me._range_mult() and _poke_delay <= 0.0 and me.poke_cooldown <= 0.0 and me.is_on_floor():
+		if dist < Player.POKE_REACH * me._range_mult() and _poke_delay <= 0.0 and me.poke_cooldown <= 0.0 and me.is_on_floor() \
+				and _guard_t <= 0.0:
 			if behind or _rng.randf() < [0.12, 0.05, 0.0][difficulty]:
 				inp.poke = true
 				_poke_delay = [0.9, 0.55, 0.35][difficulty]

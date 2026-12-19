@@ -7,7 +7,7 @@ signal tag_attempt(victim: Player)
 signal state_changed(state: int)
 
 enum Ctrl { LOCAL, BOT, REMOTE }
-enum St { NORMAL, DODGE, SLIDE, POKE, FEINT, STUMBLE, HIT, RAGDOLL, GETUP, EMOTE, FROZEN, CELEBRATE, ULT }
+enum St { NORMAL, DODGE, SLIDE, POKE, FEINT, STUMBLE, HIT, RAGDOLL, GETUP, EMOTE, FROZEN, CELEBRATE, ULT, GUARD }
 
 ## Network animation table (index is sent over the wire)
 const ANIMS := ["idle", "walk", "jog", "sprint", "jump_start", "fall", "land", "crouch_idle", "crouch_walk", "roll",
@@ -40,12 +40,16 @@ const SLIDE_SPEED := 10.8
 const POKE_CONTACT := 0.30          # seconds into "poke" = contact frame 9 @30fps (build_animations.py)
 const POKE_STANDOFF := 0.64         # ideal attacker->victim distance for the hand to reach the seat
 const POKE_TIME := 0.62            # clip is 0.733 s; control returns a little before the end
-const POKE_ACTIVE := Vector2(0.22, 0.36)   # anim-time window around the contact frame
+const POKE_ACTIVE_START := 0.22    # anim time the contact window opens (it closes at the tuning's "window")
 const POKE_COOLDOWN := 0.75
-const POKE_REACH := 1.5            # distance a poke can be started from (lock-on closes the gap during wind-up)
-const POKE_ASSIST_RANGE := 1.8
-const REAR_DOT := 0.2               # how far into the rear arc the attacker must be
+const POKE_REACH := 1.5            # distance bots start a poke from (lock-on closes the gap during wind-up)
 const HAND_RADIUS_EXT := 0.2         # Ghost Chili power-up: larger hand hitbox
+## guard: hold Block to cover your seat. Slow, drains stamina, and can only be held so long.
+const GUARD_SPEED := 0.5
+const GUARD_DRAIN := 20.0
+const GUARD_MIN_STAMINA := 12.0
+const GUARD_MAX_HOLD := 3.5
+const GUARD_COOLDOWN := 0.45
 const ULT_RANGE := 3.8               # client-side pick range (server allows 4.0)
 const SURPRISE_TIME := 0.55
 const FEINT_TIME := 0.34
@@ -81,6 +85,7 @@ var poke_cooldown := 0.0
 var poke_resolved := false
 var poke_result := ""
 var poke_target: Player
+var guard_cooldown := 0.0
 var sprinting_now := false
 var slide_dir := Vector3.ZERO
 var knock_dir := Vector3.ZERO
@@ -118,6 +123,12 @@ var ult_from := Vector3.ZERO
 var ult_yaw := 0.0
 var _ult_launched := false
 var _ult_req_t := -10.0
+var ult_outcome := ""                # "" until the server rules: "hit" | "blocked" | "cancel"
+var ult_window := 0.3                # victim's block window before the impact (seconds)
+var ult_block_at := -1.0             # cinematic time the victim pressed Block (-1 = not yet)
+var _ult_outcome_t := 0.0
+var _ult_answered := false
+var _ult_bot_press := -1.0           # bot victims: cinematic time they will press Block (-1 = never)
 var _surface_cache := "concrete"
 var meter := 0                       # Golden Finger meter 0..100 (server value)
 
@@ -190,6 +201,16 @@ func forward() -> Vector3:
 	return Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
 
 
+## Room difficulty: 0 easy, 1 medium, 2 hard.
+static func difficulty() -> int:
+	return clampi(int(Game.room.get("settings", {}).get("difficulty", 1)), 0, 2)
+
+
+## How forgiving this player's poke is (shared with the server's validation).
+func poke_tune() -> Dictionary:
+	return RoomServer.poke_tuning(Player.difficulty(), ctrl == Ctrl.BOT)
+
+
 # ================================================================ main loop
 
 func _physics_process(dt: float) -> void:
@@ -208,7 +229,7 @@ func _gather_input() -> Dictionary:
 	if brain:
 		return brain.get_input()
 	var inp := {"move": Vector3.ZERO, "sprint": false, "jump": false, "crouch": false, "dodge": false, "poke": false,
-		"feint": false, "use": false, "interact": false, "emote": -1}
+		"feint": false, "use": false, "interact": false, "emote": -1, "block": false, "block_pressed": false}
 	if frozen or (arena and arena.has_method("input_blocked") and arena.input_blocked()):
 		return inp
 	var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -223,6 +244,8 @@ func _gather_input() -> Dictionary:
 	inp.feint = Input.is_action_just_pressed("feint")
 	inp.use = Input.is_action_just_pressed("use_item")
 	inp.ult = Input.is_action_just_pressed("ultimate")
+	inp.block = Input.is_action_pressed("block")
+	inp.block_pressed = Input.is_action_just_pressed("block")
 	inp.interact = Input.is_action_just_pressed("interact")
 	for i in 4:
 		if Input.is_action_just_pressed("emote_%d" % (i + 1)):
@@ -247,6 +270,7 @@ func _simulate(dt: float) -> void:
 	var t := now()
 	dodge_cooldown = maxf(0.0, dodge_cooldown - dt)
 	poke_cooldown = maxf(0.0, poke_cooldown - dt)
+	guard_cooldown = maxf(0.0, guard_cooldown - dt)
 	jump_buffer = maxf(0.0, jump_buffer - dt)
 	if input.jump:
 		jump_buffer = JUMP_BUFFER
@@ -307,6 +331,8 @@ func _simulate(dt: float) -> void:
 				_start_dodge(move)
 			elif input.poke and poke_cooldown <= 0.0 and (on_floor or coyote > 0.0):
 				_start_poke()
+			elif input.get("block", false) and guard_cooldown <= 0.0 and on_floor and not exhausted and stamina >= GUARD_MIN_STAMINA:
+				_start_guard()
 			elif input.feint:
 				_start_feint()
 			elif input.use and item != "":
@@ -320,10 +346,26 @@ func _simulate(dt: float) -> void:
 				if arena:
 					arena.send_fx(self, "emote", input.emote)
 		St.EMOTE:
-			if move.length() > 0.1 or input.jump or input.poke or input.dodge:
+			if move.length() > 0.1 or input.jump or input.poke or input.dodge or input.get("block", false):
 				_set_state(St.NORMAL)
 			elif state_time > 3.2:
 				_set_state(St.NORMAL)
+		St.GUARD:
+			# covering the seat: slow shuffle, stamina drains; poke or dodge straight out of it
+			target_vel = move * RUN_SPEED * GUARD_SPEED * speed_mult
+			if not has_power("drink"):
+				stamina = maxf(0.0, stamina - GUARD_DRAIN * dt)
+			stamina_delay = STAMINA_DELAY
+			if input.poke and poke_cooldown <= 0.0:
+				_end_guard()
+				_start_poke()
+			elif input.dodge and dodge_cooldown <= 0.0 and stamina >= DODGE_COST * 0.5 and on_floor:
+				_end_guard()
+				_start_dodge(move)
+			elif not input.get("block", false) or stamina <= 0.0 or state_time >= GUARD_MAX_HOLD or not on_floor:
+				if stamina <= 0.0:
+					exhausted = true
+				_end_guard()
 		St.DODGE:
 			control = 0.0
 			var k := clampf(state_time / DODGE_TIME, 0.0, 1.0)
@@ -367,19 +409,20 @@ func _simulate(dt: float) -> void:
 				var gap := off.length() - POKE_STANDOFF
 				var tv := Vector3(poke_target.velocity.x, 0, poke_target.velocity.z)
 				var t_left := maxf(0.06, POKE_CONTACT - state_time)
-				var want := tv + (off.normalized() * clampf(gap / t_left, -3.0, 9.0) if off.length() > 0.01 else Vector3.ZERO)
-				if want.length() > SPRINT_SPEED * 1.25:
-					want = want.normalized() * SPRINT_SPEED * 1.25
+				var lunge: float = SPRINT_SPEED * float(poke_tune().lunge)
+				var want := tv + (off.normalized() * clampf(gap / t_left, -3.0, lunge) if off.length() > 0.01 else Vector3.ZERO)
+				if want.length() > lunge:
+					want = want.normalized() * lunge
 				velocity.x = want.x
 				velocity.z = want.z
 				facing_yaw = lerp_angle(facing_yaw, atan2(-off.x, -off.z), minf(1.0, dt * 18.0))
 				control = 0.0
 			# contact window, synchronised with the animation's contact frame (anim time, not wall time)
 			var at := visual.anim.current_animation_position if visual.current == "poke" else state_time
-			if not poke_resolved and at >= POKE_ACTIVE.x:
+			if not poke_resolved and at >= POKE_ACTIVE_START:
 				_poke_contact_check(at)
 			if state_time >= POKE_TIME:
-				_set_state(St.STUMBLE if poke_result == "whiff" else St.NORMAL)
+				_set_state(St.STUMBLE if poke_result == "whiff" and poke_tune().whiff_stumble else St.NORMAL)
 		St.FEINT:
 			control = 0.5
 			target_vel = move * RUN_SPEED * 0.6
@@ -432,7 +475,7 @@ func _simulate(dt: float) -> void:
 		hv = hv.move_toward(target_vel, accel * control * dt)
 		velocity.x = hv.x
 		velocity.z = hv.z
-		if move.length() > 0.1 and state in [St.NORMAL, St.FEINT, St.STUMBLE]:
+		if move.length() > 0.1 and state in [St.NORMAL, St.FEINT, St.STUMBLE, St.GUARD]:
 			var ty := atan2(-move.x, -move.z)
 			facing_yaw = lerp_angle(facing_yaw, ty, clampf(dt * (14.0 if on_floor else 6.0), 0.0, 1.0))
 	# ---------------- vertical
@@ -505,11 +548,13 @@ func _start_poke() -> void:
 	poke_result = ""
 	poke_target = null
 	# aim assist: square up behind the best target in a forward cone, aiming at its rear zone
+	# (how far and how wide it searches depends on the difficulty)
+	var tune := poke_tune()
 	var aim_dir := forward()
 	if input.has("aim_yaw") and Vector3(input.move).length() < 0.1:
 		var y: float = input.aim_yaw
 		aim_dir = Vector3(-sin(y), 0, -cos(y))
-	var tgt := _find_target(aim_dir, POKE_ASSIST_RANGE * _range_mult(), 0.35)
+	var tgt := _find_poke_target(aim_dir, float(tune.assist) * _range_mult(), float(tune.cone))
 	if tgt:
 		poke_target = tgt
 		var aim_pt := tgt.global_position - tgt.forward() * 0.22
@@ -530,7 +575,12 @@ func _start_poke() -> void:
 ## A hit needs the hand hitbox (index fingertip) to overlap a rear target zone AND the attacker to be
 ## behind that opponent, facing them. One request per action (action_seq), validated by the server.
 func _poke_contact_check(anim_t: float) -> void:
-	var hits: Array = visual.hand_overlaps(HAND_RADIUS_EXT if has_power("chili") else 0.0)
+	var tune := poke_tune()
+	var radius: float = CharacterVisual.HAND_RADIUS + float(tune.hand) + (HAND_RADIUS_EXT if has_power("chili") else 0.0)
+	var hits: Array = visual.hand_overlaps(radius)
+	# the locked-on target first, so a crowd behind it cannot steal the poke
+	if poke_target != null:
+		hits.sort_custom(func(x, y): return x.get_meta("player", null) == poke_target and y.get_meta("player", null) != poke_target)
 	for area in hits:
 		var victim: Player = area.get_meta("player", null)
 		if victim == null or victim == self or not is_instance_valid(victim):
@@ -543,7 +593,7 @@ func _poke_contact_check(anim_t: float) -> void:
 		if arena:
 			arena.request_tag(self, victim, vt, visual.fingertip(), action_seq)
 		return
-	if anim_t >= POKE_ACTIVE.y:
+	if anim_t >= float(tune.window):
 		poke_resolved = true
 		poke_result = "whiff"
 		# poked at someone's front? let the server rule it a block (feedback + stumble)
@@ -555,15 +605,56 @@ func _poke_contact_check(anim_t: float) -> void:
 			Audio.play_at("whoosh", global_position, -14.0, 0.8)
 
 
-## True if this player stands in the rear arc of p and faces it.
+## True if this player stands in the rear arc of p and faces it (arc width by difficulty).
 func _behind(p: Player) -> bool:
 	var to_me := global_position - p.global_position
 	to_me.y = 0
 	if to_me.length() < 0.01:
 		return false
-	var rear := p.forward().dot(to_me.normalized()) < -REAR_DOT
-	var facing := forward().dot(-to_me.normalized()) > 0.3
+	var tune := poke_tune()
+	var rear := p.forward().dot(to_me.normalized()) < float(tune.rear)
+	var facing := forward().dot(-to_me.normalized()) > float(tune.face)
 	return rear and facing
+
+
+## Poke lock-on target: like _find_target, but strongly prefers someone whose back is to us.
+func _find_poke_target(dir: Vector3, max_dist: float, min_dot: float) -> Player:
+	if arena == null:
+		return null
+	var rear_t := float(poke_tune().rear)
+	var best: Player = null
+	var best_score := -INF
+	for p in arena.get_players():
+		if p == self or p.state in [St.RAGDOLL, St.ULT]:
+			continue
+		var d: Vector3 = p.global_position - global_position
+		if absf(d.y) > 1.6:
+			continue
+		d.y = 0
+		var dist := d.length()
+		if dist > max_dist or dist < 0.01:
+			continue
+		var dot := dir.dot(d / dist)
+		if dot < min_dot:
+			continue
+		var score := dot * 2.0 - dist / max_dist
+		if p.forward().dot(-d / dist) < rear_t:
+			score += 1.0
+		if score > best_score:
+			best_score = score
+			best = p
+	return best
+
+
+func _start_guard() -> void:
+	action_seq += 1
+	_set_state(St.GUARD)
+	Audio.play_at("cloth", global_position, -8.0, 1.2)
+
+
+func _end_guard() -> void:
+	guard_cooldown = GUARD_COOLDOWN
+	_set_state(St.NORMAL)
 
 
 func _start_feint() -> void:
@@ -780,6 +871,7 @@ func _anim_for_state(sprinting: bool) -> Array:
 		St.EMOTE, St.CELEBRATE: return [emote_anim, 1.0]
 		St.ULT: return _ult_anim()
 		St.FROZEN: return ["idle", 1.0]
+		St.GUARD: return ["crouch_walk", clampf(hv / 1.6, 0.6, 1.6)] if hv > 0.3 else ["crouch_idle", 1.0]
 	if not is_on_floor() and coyote <= 0.0:
 		return ["jump_start" if velocity.y > 1.5 else "fall", 1.0]
 	if crouching:
@@ -872,6 +964,7 @@ func _update_power_fx(dt: float) -> void:
 		fx = 0.12 + 0.08 * sin(tms / 200.0)
 	visual.set_fx(fx, col, shoes)
 	_update_shield(has_power("shield"))
+	_update_guard_fx(state == St.GUARD if is_owned() else (_remote_flags & RoomServer.F_GUARD) != 0)
 	_name_tag.modulate = Color(1, 0.85, 0.3) if golden or bounty else Color(1, 1, 1, 0.92)
 	_name_tag.text = display_name + ("  [BOUNTY]" if bounty else "")
 
@@ -908,6 +1001,40 @@ func _update_shield(on: bool) -> void:
 		var k := 1.0 + 0.03 * sin(Time.get_ticks_msec() / 120.0)
 		_shield_fx.scale = Vector3(k, k, k) if _shield_fx.scale.x > 0.95 else _shield_fx.scale
 		_shield_fx.rotation.y += 0.02
+
+
+var _guard_fx: MeshInstance3D
+
+## Guard glow: a flattened orange bubble over the seat while the player is covering up (seen by all).
+func _update_guard_fx(on: bool) -> void:
+	if on and _guard_fx == null:
+		_guard_fx = MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.3
+		sm.height = 0.6
+		sm.radial_segments = 24
+		sm.rings = 12
+		_guard_fx.mesh = sm
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.albedo_color = Color(1.0, 0.6, 0.18, 0.32)
+		_guard_fx.material_override = mat
+		_guard_fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_guard_fx.top_level = true
+		add_child(_guard_fx)
+	elif not on and _guard_fx != null:
+		var g := _guard_fx
+		_guard_fx = null
+		var tw := g.create_tween()
+		tw.tween_property(g, "scale", Vector3.ONE * 0.01, 0.12)
+		tw.tween_callback(g.queue_free)
+	if _guard_fx:
+		var b := visual.global_basis.orthonormalized()
+		var k := 1.0 + 0.06 * sin(Time.get_ticks_msec() / 90.0)
+		_guard_fx.global_transform = Transform3D(b * Basis.from_scale(Vector3(1.15, 0.95, 0.4) * k),
+			visual.rear_zone_center() + b.z * 0.08)
 
 
 # ================================================================ Golden Finger
@@ -958,16 +1085,28 @@ static func ult_poses(space: PhysicsDirectSpaceState3D, vpos: Vector3, vyaw: flo
 	return [vpos - f * POKE_STANDOFF, vpos]
 
 
-func begin_ult(role: String, start: float, dur: float, impact: float, vpos: Vector3, vyaw: float) -> void:
+func begin_ult(role: String, start: float, dur: float, impact: float, vpos: Vector3, vyaw: float, window := 0.3) -> void:
 	var poses := Player.ult_poses(get_world_3d().direct_space_state, vpos, vyaw)
 	ult_role = role
 	ult_start = start
 	ult_dur = dur
 	ult_impact = impact
 	ult_yaw = vyaw
+	ult_window = window
 	ult_anchor = poses[0] if role == "a" else poses[1]
 	ult_from = global_position
 	_ult_launched = false
+	ult_outcome = ""
+	ult_block_at = -1.0
+	_ult_answered = false
+	_ult_bot_press = -1.0
+	if role == "v" and ctrl == Ctrl.BOT:
+		# bots sometimes read it: a timed press inside the window, by difficulty; otherwise they panic early
+		var roll := randf()
+		if roll < [0.1, 0.2, 0.3][Player.difficulty()]:
+			_ult_bot_press = impact - window * randf_range(0.15, 0.85)
+		elif roll < 0.6:
+			_ult_bot_press = impact - window - randf_range(0.1, 0.7)
 	if state == St.RAGDOLL:
 		visual.stop_ragdoll(0.0)
 		_shape.disabled = false
@@ -982,6 +1121,16 @@ func _ult_step(t: float) -> void:
 	var ut := t - ult_start
 	velocity.x = 0.0
 	velocity.z = 0.0
+	if ult_outcome == "blocked":
+		# the victim shoved the golden finger away: hold the push pose briefly, then carry on
+		if t - _ult_outcome_t > RoomServer.ULT_BLOCK_LOCK:
+			_end_ult()
+		return
+	if ult_outcome == "cancel" or (ult_outcome == "" and ut > ult_impact + 1.5):
+		_end_ult()
+		return
+	if ult_role == "v":
+		_ult_block_input(ut)
 	if ult_role == "a":
 		# golden dash to the spot behind the victim, then hold the pose
 		var k := clampf(ut / 0.28, 0.0, 1.0)
@@ -990,7 +1139,8 @@ func _ult_step(t: float) -> void:
 		global_position.z = p.z
 		facing_yaw = lerp_angle(facing_yaw, ult_yaw, minf(1.0, get_physics_process_delta_time() * 14.0))
 	else:
-		if ut < ult_impact:
+		if ut < ult_impact or ult_outcome == "":
+			# (waits at the impact pose until the server rules hit or block)
 			var p2 := global_position.lerp(ult_anchor, 0.35)
 			global_position.x = p2.x
 			global_position.z = p2.z
@@ -1014,18 +1164,59 @@ func _ult_anim() -> Array:
 			return ["sprint", 1.4]
 		if ut < ult_impact - 0.6:
 			return ["flex", 1.0]
-		if ut < ult_impact + 0.5:
+		if ut < ult_impact + 0.5 or ult_outcome == "":
 			return ["poke", 0.5 if ut < ult_impact else 1.0]
 		return ["cheer", 1.0]
-	if ut < ult_impact:
+	if ult_outcome == "blocked":
+		return ["push", 1.0]
+	if ut < ult_impact or ult_outcome == "":
 		return ["phone", 1.0]
 	return ["surprised_jump", 0.55]
+
+
+## Victim side of the Golden Finger: one Block press is allowed (the HUD shows the timing); when the
+## window has passed without one, tell the server so the hit lands right on time.
+func _ult_block_input(ut: float) -> void:
+	if _ult_answered or arena == null:
+		return
+	var press := false
+	if ctrl == Ctrl.LOCAL:
+		press = input.get("block_pressed", false)
+	elif ctrl == Ctrl.BOT:
+		press = _ult_bot_press >= 0.0 and ut >= _ult_bot_press
+	if press:
+		_ult_answered = true
+		ult_block_at = ut
+		arena.request_ult_block(self, now())
+		if ctrl == Ctrl.LOCAL and arena.hud and arena.hud.has_method("ult_qte_pressed"):
+			arena.hud.ult_qte_pressed(ut >= ult_impact - ult_window and ut <= ult_impact + RoomServer.ULT_BLOCK_LATE)
+	elif ut > ult_impact + RoomServer.ULT_BLOCK_LATE:
+		_ult_answered = true
+		arena.request_ult_block(self, -1.0)
+
+
+## The server ruled on this Golden Finger: "hit", "blocked" or "cancel".
+func ult_resolved(outcome: String, dir: Vector3) -> void:
+	if state != St.ULT:
+		return
+	ult_outcome = outcome
+	_ult_outcome_t = now()
+	_ult_answered = true
+	if outcome == "blocked" and ult_role == "a":
+		# shoved off: the golden finger bounces and the attacker goes flying backwards
+		_end_ult()
+		var back := Vector3(dir.x, 0, dir.z).normalized() * -1.0 if dir.length() > 0.01 else -forward()
+		start_ragdoll(back * 5.5 + Vector3.UP * 3.5, back * 3.0 + Vector3.UP * 2.0)
+		Audio.play_at("boing", global_position + Vector3.UP, -2.0)
+	elif outcome == "blocked" and ult_role == "v":
+		invuln_until = maxf(invuln_until, now() + RoomServer.ULT_BLOCK_LOCK + 1.2)
 
 
 func _end_ult() -> void:
 	if ult_role == "v":
 		invuln_until = maxf(invuln_until, now() + 1.5)
 	ult_role = ""
+	ult_outcome = ""
 	_set_state(St.NORMAL)
 
 # ================================================================ networking
@@ -1054,6 +1245,8 @@ func flags() -> int:
 		f |= RoomServer.F_EMOTE
 	if state == St.ULT:
 		f |= RoomServer.F_ULT
+	if state == St.GUARD:
+		f |= RoomServer.F_GUARD
 	return f
 
 

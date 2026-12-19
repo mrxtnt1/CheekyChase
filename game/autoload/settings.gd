@@ -64,6 +64,7 @@ const DEFAULT_BINDINGS := {
 	"dodge": [["key", KEY_Q], ["joy_button", JOY_BUTTON_X]],
 	"poke": [["mouse", MOUSE_BUTTON_LEFT], ["joy_axis", JOY_AXIS_TRIGGER_RIGHT, 1.0]],
 	"feint": [["mouse", MOUSE_BUTTON_RIGHT], ["joy_axis", JOY_AXIS_TRIGGER_LEFT, 1.0]],
+	"block": [["key", KEY_V], ["joy_button", JOY_BUTTON_RIGHT_STICK]],
 	"use_item": [["key", KEY_F], ["joy_button", JOY_BUTTON_Y]],
 	"ultimate": [["key", KEY_R], ["joy_button", JOY_BUTTON_LEFT_SHOULDER]],
 	"interact": [["key", KEY_E], ["joy_button", JOY_BUTTON_RIGHT_SHOULDER]],
@@ -79,7 +80,7 @@ const DEFAULT_BINDINGS := {
 }
 
 const REBINDABLE := ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "crouch",
-	"dodge", "poke", "feint", "use_item", "ultimate", "interact", "emote_1", "emote_2", "emote_3", "emote_4", "scoreboard"]
+	"dodge", "poke", "block", "feint", "use_item", "ultimate", "interact", "emote_1", "emote_2", "emote_3", "emote_4", "scoreboard"]
 
 var _fps_label: Label
 
