@@ -10,6 +10,9 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "game", "assets", "textures"
 S = 512
 PX_X = S / 0.21          # pixels per metre (horizontal)
 PX_Y = S / 0.23
+# The v3 cast has real 3D eyes and textured brows, so the expressions paint only the mouth (set
+# False to get the full cartoon faces of the v2 cast back).
+MOUTH_ONLY = True
 
 
 def m2p(x, y):
@@ -26,7 +29,7 @@ def surprised():
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     eye_y, eye_x = 0.012, 0.032
-    for sx in (-1, 1):
+    for sx in (() if MOUTH_ONLY else (-1, 1)):
         # wide-open eyes: white sclera with a thin dark rim, small pupils with a highlight
         ellipse(d, sx * eye_x, eye_y, 0.0138, 0.0158, fill=(245, 243, 238, 255), outline=(40, 30, 28, 255), width=5)
         ellipse(d, sx * eye_x, eye_y - 0.001, 0.0052, 0.0058, fill=(22, 18, 16, 255))
@@ -52,7 +55,7 @@ def lick():
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     eye_y, eye_x = 0.012, 0.032
-    for sx in (-1, 1):
+    for sx in (() if MOUTH_ONLY else (-1, 1)):
         # squeezed-shut eyes: a thick upward arc (^ ^) with two little lash ticks
         pts = []
         for i in range(13):

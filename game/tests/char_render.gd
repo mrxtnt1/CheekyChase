@@ -1,7 +1,8 @@
 extends SceneTree
 # Renders all characters lined up in a given animation, saves a screenshot.
 # godot --path game -s res://tests/char_render.gd -- <anim> <out.png> [ragdoll|close]
-# env: CC_SEEK=<seconds> (pose time, default 35% of the clip), CC_YAW=<degrees> (all characters face this way)
+# env: CC_SEEK=<seconds> (pose time, default 35% of the clip), CC_YAW=<degrees> (all characters face this way),
+#      CC_ONLY=id[,id] (just these characters, centred), CC_CAM=head|body (tight portrait framing)
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -48,10 +49,13 @@ func _init() -> void:
 	root.add_child(sb)
 	var visuals := []
 	var i := 0
-	for id in CharacterDB.ORDER:
+	var ids: Array = CharacterDB.ORDER
+	if OS.get_environment("CC_ONLY") != "":
+		ids = Array(OS.get_environment("CC_ONLY").split(","))
+	for id in ids:
 		var v := CharacterVisual.new()
 		root.add_child(v)
-		v.position = Vector3((i - 2.5) * 1.1, 0, 0)
+		v.position = Vector3((i - (ids.size() - 1) / 2.0) * 1.1, 0, 0)
 		v.build(id, CharacterDB.colors_for(id))
 		v.rotation_degrees.y = (200 if i % 2 == 0 else 155) + (180 if OS.get_environment("CC_BACK") == "1" else 0)
 		if OS.get_environment("CC_YAW") != "":
@@ -62,7 +66,13 @@ func _init() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 40
 	root.add_child(cam)
-	if args.size() > 2 and args[2] == "close":
+	if OS.get_environment("CC_CAM") == "head":
+		cam.fov = 16
+		cam.look_at_from_position(Vector3(0, 1.68, 2.6), Vector3(0, 1.62, 0))
+	elif OS.get_environment("CC_CAM") == "body":
+		cam.fov = 30
+		cam.look_at_from_position(Vector3(0, 1.2, 4.2), Vector3(0, 1.0, 0))
+	elif args.size() > 2 and args[2] == "close":
 		# faces: tight shot on the head height of the line-up
 		cam.fov = 22
 		cam.look_at_from_position(Vector3(0, 1.62, 6.2), Vector3(0, 1.5, 0))

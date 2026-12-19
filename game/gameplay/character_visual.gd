@@ -141,24 +141,55 @@ func _setup_materials(colors: Dictionary) -> void:
 			if key.begins_with("Shoes"):
 				_shoe_mats.append(mat)
 		elif sname == "Skin" and src is BaseMaterial3D:
-			# flat, soft cartoon skin: matte with a gentle rim so silhouettes pop against the set
 			var s := (src as BaseMaterial3D).duplicate() as BaseMaterial3D
-			s.vertex_color_use_as_albedo = false
-			s.roughness = 0.78
-			s.metallic_specular = 0.3
-			s.rim_enabled = true
-			s.rim = 0.25
-			s.rim_tint = 0.5
+			if s.albedo_texture:
+				# realistic skin (v3 cast): the baked skin map + pore normal + roughness map from the
+				# model, a rosy nose / cheeks / ears from the vertex colour, soft sheen and a light rim
+				s.vertex_color_use_as_albedo = true
+				s.vertex_color_is_srgb = true
+				s.metallic_specular = 0.42
+				s.roughness = 1.0
+				if s.normal_enabled:
+					s.normal_scale = 0.8
+				s.rim_enabled = true
+				s.rim = 0.12
+				s.rim_tint = 0.7
+			else:
+				# flat, soft cartoon skin (v2): matte with a gentle rim so silhouettes pop against the set
+				s.vertex_color_use_as_albedo = false
+				s.roughness = 0.78
+				s.metallic_specular = 0.3
+				s.rim_enabled = true
+				s.rim = 0.25
+				s.rim_tint = 0.5
 			mesh.set_surface_override_material(i, s)
+		elif sname == "Eyes" and src is BaseMaterial3D:
+			# real glossy eyeballs (v3)
+			var e := (src as BaseMaterial3D).duplicate() as BaseMaterial3D
+			e.vertex_color_use_as_albedo = false
+			e.roughness = 0.08
+			e.metallic_specular = 0.7
+			e.clearcoat_enabled = true
+			e.clearcoat = 0.6
+			mesh.set_surface_override_material(i, e)
 		elif (sname.begins_with("Hair") or sname == "Brows") and src is BaseMaterial3D:
 			var h := (src as BaseMaterial3D).duplicate() as BaseMaterial3D
-			var hc: Color = CharacterDB.INFO.get(character_id, {}).get("hair", Color(0.15, 0.12, 0.1))
-			h.albedo_color = hc.darkened(0.3) if sname == "Brows" else hc
-			h.albedo_texture = null
-			h.normal_enabled = false
 			h.vertex_color_use_as_albedo = false
-			h.roughness = 0.82
-			h.metallic_specular = 0.25
+			if h.albedo_texture:
+				# textured strands, already tinted to the character's hair colour at build time (v3)
+				h.albedo_color = Color.WHITE
+				h.roughness = 0.6
+				h.metallic_specular = 0.45
+				if h.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+					h.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+					h.alpha_scissor_threshold = 0.4
+				h.cull_mode = BaseMaterial3D.CULL_DISABLED
+			else:
+				var hc: Color = CharacterDB.INFO.get(character_id, {}).get("hair", Color(0.15, 0.12, 0.1))
+				h.albedo_color = hc.darkened(0.3) if sname == "Brows" else hc
+				h.normal_enabled = false
+				h.roughness = 0.82
+				h.metallic_specular = 0.25
 			mesh.set_surface_override_material(i, h)
 		elif sname == "Mouth" and src is BaseMaterial3D:
 			var mo := (src as BaseMaterial3D).duplicate() as BaseMaterial3D

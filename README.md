@@ -6,6 +6,17 @@ Adults-only, non-sexual slapstick humour.
 
 Made with **Godot 4.7** (GDScript) and **Blender 5.1** (Python build scripts).
 
+## Highlights
+
+- **Six caricature characters** in a funny-realistic style: textured skin with rosy noses and
+  cheeks, real eyes, big noses and ears, beer bellies, and fabric folds. They are built by
+  `blender/scripts/build_characters_v3.py`, and players can still recolour their clothes.
+- **Golden Finger ultimate** with two random cinematics, "Lick & Stick" and "Finger Gun"
+  (clothed, seat-of-the-pants slapstick). The block window gets shorter for every Golden Finger
+  a player has already faced, and the difficulty setting decides how short.
+- **Wild Cards**: 15-second match events (Big Heads, Moon Gravity, Turbo Time) that can be
+  turned off in the lobby.
+
 ## What's in this repository
 
 | Folder | Contents |
