@@ -6,7 +6,7 @@ signal ragdoll_finished
 
 const ANIM_LIB := "res://assets/animations/anims.glb"
 const LOOPING := ["idle", "walk", "jog", "sprint", "fall", "crouch_idle", "crouch_walk", "dance", "idle_talk",
-	"sit_idle", "sit_talk", "push", "slide", "fold_arms", "taunt_no", "dazed", "flip_air", "phone", "ouch_hop", "flex", "cheer"]
+	"sit_idle", "sit_talk", "push", "slide", "fold_arms", "taunt_no", "dazed", "flip_air", "phone", "ouch_hop", "flex", "cheer", "rocket_air"]
 
 const FABRIC := {
 	"Top": "cotton_jersey", "TopTrim": "jersey_melange", "Bottom": "denim_fabric", "BottomTrim": "denim_fabric",
@@ -37,6 +37,7 @@ static var _shader: Shader
 var character_id := ""
 var model: Node3D
 var skeleton: Skeleton3D
+var head_scaler: HeadScaler
 var mesh: MeshInstance3D
 var anim: AnimationPlayer
 var simulator: PhysicalBoneSimulator3D
@@ -82,6 +83,9 @@ func build(id: String, colors: Dictionary, with_ragdoll := true) -> void:
 	play("idle", 0.0)
 	if with_ragdoll:
 		_setup_ragdoll()
+	head_scaler = HeadScaler.new()
+	head_scaler.name = "HeadScaler"
+	skeleton.add_child(head_scaler)    # after the ragdoll simulator: modifiers run in child order
 
 
 # ---------------------------------------------------------------- materials
@@ -387,6 +391,8 @@ func _place_face_decal() -> void:
 	fwd = (fwd - up * fwd.dot(up)).normalized()
 	var right := up.cross(-fwd).normalized()
 	var hs: float = CharacterDB.INFO.get(character_id, {}).get("head", 1.0)
+	if head_scaler:
+		hs *= head_scaler.current
 	_face_decal.size = Vector3(0.21, 0.26, 0.23) * hs
 	var center := head_t.origin + up * 0.085 * hs + fwd * 0.06 * hs
 	# Decal projects along its -Y: point -Y backwards into the face, texture +Z = down the face

@@ -51,11 +51,15 @@ func _initialize() -> void:
 	_ult_self()
 	_ult_range()
 	_ult_dup_and_simultaneous()
+	_ult_window_table()
+	_ult_escalation_and_scenes()
 	print("== rooms")
 	_names_case()
 	_reconnect_case()
 	_ice_case()
 	_double_time_and_sudden_death()
+	print("== wild cards")
+	_wild_case()
 	print("SERVER_TEST %s (%d/%d passed)" % ["PASS" if _fails == 0 else "FAIL", _count - _fails, _count])
 	quit(0 if _fails == 0 else 1)
 
@@ -288,6 +292,109 @@ func _ult_block_in_window() -> void:
 	_ult_age(s, 5.0)
 	s.tick(0.016)
 	_report("a blocked ult never scores afterwards", int(_p(s, A).score) == 75 and int(_p(s, V).score) == 35, "")
+
+
+## The block window shrinks with every Golden Finger already faced, faster on harder rooms, down to a floor.
+func _ult_window_table() -> void:
+	var ok := true
+	var info := ""
+	for d in 3:
+		ok = ok and is_equal_approx(RoomServer.ult_block_window(d, 0), RoomServer.ULT_BLOCK_WINDOW[d])
+		for f in range(1, 12):
+			var w := RoomServer.ult_block_window(d, f)
+			var prev := RoomServer.ult_block_window(d, f - 1)
+			ok = ok and (w < prev or is_equal_approx(w, RoomServer.ULT_BLOCK_FLOOR[d])) and w >= RoomServer.ULT_BLOCK_FLOOR[d] - 1e-6
+			if d > 0:
+				ok = ok and w < RoomServer.ult_block_window(d - 1, f)
+		info += "d%d: %.3f %.3f %.3f ... %.3f  " % [d, RoomServer.ult_block_window(d, 0), RoomServer.ult_block_window(d, 1),
+			RoomServer.ult_block_window(d, 2), RoomServer.ult_block_window(d, 20)]
+	_report("ult block window shrinks per Golden Finger faced, faster on harder difficulty, never below the floor", ok, info)
+
+
+## Successive Golden Fingers on the same victim: each announces a smaller window and how many were
+## faced before; the scene is 0 or 1 with the matching duration, and both scenes come up.
+func _ult_escalation_and_scenes() -> void:
+	var s := _ult_hit_setup()
+	var windows := []
+	var scenes := {}
+	var ok := true
+	for i in 12:
+		_p(s, A).meter = 100.0
+		for k in ["ult_until", "stun_until", "cooldown_until", "invuln_until"]:
+			_p(s, A)[k] = 0.0
+			_p(s, V)[k] = 0.0
+		_sent.clear()
+		_ult(s, 100 + i)
+		var evs := _sent_of("ult")
+		if evs.is_empty():
+			ok = false
+			break
+		var m: Dictionary = evs[0][1]
+		var sc := int(m.get("scene", -1))
+		scenes[sc] = true
+		ok = ok and int(m.get("faced", -1)) == i and sc >= 0 and sc < RoomServer.ULT_SCENES \
+			and is_equal_approx(float(m.dur), RoomServer.ULT_SCENE_DURATION[sc]) \
+			and is_equal_approx(float(m.window), RoomServer.ult_block_window(1, i))
+		windows.append(snappedf(float(m.window), 0.001))
+		_ult_age(s, RoomServer.ULT_IMPACT + 0.05)
+		_ult_answer(s, -1.0)
+	ok = ok and windows.size() == 12 and windows[1] < windows[0] and windows[2] < windows[1] and scenes.size() == 2
+	_report("each Golden Finger faced shrinks the next block window; scene 0/1 picked at random with its duration", ok,
+		"windows=%s scenes=%s" % [str(windows), str(scenes.keys())])
+	# a new match resets the count
+	_report("faced count is stored on the victim (zeroed when a match starts)", int(_p(s, V).ult_faced) == 12, "faced=%d" % int(_p(s, V).ult_faced))
+
+
+## Wild Card events: start on schedule, end after their duration, respect the lobby switch, never run
+## into the final double-points stretch, and turbo raises the anti-cheat speed limit to match.
+func _wild_case() -> void:
+	var s := _match(Vector3(0, 0, 2.0), 0.0, 0)
+	var r = _room(s)
+	# the helper skips the real match start; run it so the first event gets scheduled
+	r.match_start = s.now()
+	s._begin_play(r)
+	r.phase_end = s.now() + 120.0
+	var ok_sched: bool = r.wild_next > s.now() + RoomServer.WILD_FIRST[0] - 1.0 and r.wild_next < s.now() + RoomServer.WILD_FIRST[1] + 1.0
+	r.wild_next = s.now() - 0.1
+	_sent.clear()
+	s.tick(0.016)
+	var evs := _sent_of("wild")
+	var started: bool = evs.size() == 2 and str(evs[0][1].kind) in RoomServer.WILD_KINDS and r.wild_kind == str(evs[0][1].kind) \
+		and absf(float(evs[0][1].until) - (s.now() + RoomServer.WILD_DURATION)) < 0.1
+	var kind: String = r.wild_kind
+	var base := s._speed_limit(_p(s, A), s.now())
+	r.wild_kind = "turbo"
+	var turbo_ok := s._speed_limit(_p(s, A), s.now(), r) > base * 1.3
+	r.wild_kind = kind
+	r.wild_until = s.now() - 0.1
+	_sent.clear()
+	s.tick(0.016)
+	var ended: bool = r.wild_kind == "" and _sent_of("wild").size() == 2 and str(_sent_of("wild")[0][1].kind) == "" \
+		and r.wild_next >= s.now() + RoomServer.WILD_GAP[0] - 0.1
+	# the next one is a different kind
+	r.wild_next = s.now() - 0.1
+	s.tick(0.016)
+	var differs: bool = r.wild_kind != "" and r.wild_kind != kind
+	_report("wild card: scheduled, starts with a synced end time, ends, next one differs, turbo lifts the speed limit",
+		ok_sched and started and ended and differs and turbo_ok, "sched=%s started=%s ended=%s differs=%s turbo=%s first=%s second=%s" % [ok_sched, started, ended, differs, turbo_ok, kind, r.wild_kind])
+	# switched off in the lobby -> nothing happens
+	var s2 := _match(Vector3(0, 0, 2.0), 0.0, 0)
+	var r2 = _room(s2)
+	r2.settings.wild = false
+	r2.wild_next = s2.now() - 0.1
+	_sent.clear()
+	s2.tick(0.016)
+	var off_ok: bool = r2.wild_kind == "" and _sent_of("wild").is_empty()
+	# too close to the end (it would overlap double points) -> no more events this match
+	var s3 := _match(Vector3(0, 0, 2.0), 0.0, 0)
+	var r3 = _room(s3)
+	r3.phase_end = s3.now() + RoomServer.DOUBLE_TIME_LAST + RoomServer.WILD_DURATION - 1.0
+	r3.wild_next = s3.now() - 0.1
+	_sent.clear()
+	s3.tick(0.016)
+	var late_ok: bool = r3.wild_kind == "" and _sent_of("wild").is_empty() and r3.wild_next == 0.0
+	_report("wild card: off in the lobby means none; none that would run into double points", off_ok and late_ok,
+		"off=%s late=%s" % [off_ok, late_ok])
 
 
 func _ult_block_too_early() -> void:

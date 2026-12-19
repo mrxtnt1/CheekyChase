@@ -1,6 +1,7 @@
 extends SceneTree
 # Renders all characters lined up in a given animation, saves a screenshot.
-# godot --path game -s res://tests/char_render.gd -- <anim> <out.png> [ragdoll]
+# godot --path game -s res://tests/char_render.gd -- <anim> <out.png> [ragdoll|close]
+# env: CC_SEEK=<seconds> (pose time, default 35% of the clip), CC_YAW=<degrees> (all characters face this way)
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -53,6 +54,8 @@ func _init() -> void:
 		v.position = Vector3((i - 2.5) * 1.1, 0, 0)
 		v.build(id, CharacterDB.colors_for(id))
 		v.rotation_degrees.y = (200 if i % 2 == 0 else 155) + (180 if OS.get_environment("CC_BACK") == "1" else 0)
+		if OS.get_environment("CC_YAW") != "":
+			v.rotation_degrees.y = float(OS.get_environment("CC_YAW"))
 		v.play(anim_name, 0.0)
 		visuals.append(v)
 		i += 1
@@ -74,7 +77,10 @@ func _init() -> void:
 			await physics_frame
 	else:
 		for v in visuals:
-			v.anim.seek(v.anim.current_animation_length * 0.35, true)
+			var t: float = v.anim.current_animation_length * 0.35
+			if OS.get_environment("CC_SEEK") != "":
+				t = minf(float(OS.get_environment("CC_SEEK")), v.anim.current_animation_length)
+			v.anim.seek(t, true)
 	for f in 5:
 		await process_frame
 	var img := get_root().get_texture().get_image()

@@ -30,6 +30,8 @@ var mode := "brawl"
 var _pickup_req := {}
 var _celebrating := false
 var _cinematics: Array = []
+var wild_kind := ""          # Wild Card event running now (server-announced): "" | bighead | moon | turbo
+var wild_until := 0.0
 
 
 func setup(p_level: Level) -> void:
@@ -101,8 +103,12 @@ func _on_match_start(msg: Dictionary) -> void:
 		_spawn_pickup(int(pk.id), int(pk.spot), str(pk.kind), false)
 	for b in msg.get("bananas", []):
 		_spawn_banana(int(b.id), b.pos, int(b.owner))
+	wild_kind = str(msg.get("wild", ""))
+	wild_until = float(msg.get("wild_until", 0.0))
 	if hud:
 		hud.on_match_start(msg)
+		if wild_kind != "":
+			hud.wild(wild_kind, wild_until)
 
 
 func _reconcile_players() -> void:
@@ -255,6 +261,47 @@ func nearest_pickup(pos: Vector3, max_d: float):
 			bd = d
 			best = pk.pos
 	return best
+
+
+## Wild Card event started ("" = it ended). Movement effects are read by Player each tick.
+const WILD_TEXT := {
+	"bighead": ["BIG HEAD MODE!", "Everyone's noggin just got huge"],
+	"moon": ["MOON GRAVITY!", "Floaty jumps for everyone"],
+	"turbo": ["TURBO TIME!", "Everybody's zooming"],
+}
+
+
+func _on_wild(kind: String, until: float) -> void:
+	var was := wild_kind
+	wild_kind = kind
+	wild_until = until
+	if kind != "":
+		Audio.play("honk", -1.0)
+		Audio.play("slide_whistle_up" if kind != "moon" else "whoosh_big", -3.0)
+		if hud:
+			hud.banner(WILD_TEXT[kind][0], "WILD CARD - " + WILD_TEXT[kind][1], Color(0.45, 0.85, 1.0))
+			hud.feed("Wild card: %s" % WILD_TEXT[kind][0])
+			hud.wild(kind, until)
+	elif was != "":
+		Audio.play("slide_whistle_down", -4.0)
+		if hud:
+			hud.wild("", 0.0)
+
+
+## Gravity multiplier and extra speed while a Wild Card event runs (used by Player's movement).
+func wild_gravity() -> float:
+	return RoomServer.WILD_MOON_GRAVITY if wild_kind == "moon" else 1.0
+
+
+func wild_speed() -> float:
+	return RoomServer.WILD_TURBO_SPEED if wild_kind == "turbo" else 1.0
+
+
+func _process(_dt: float) -> void:
+	var hs := RoomServer.WILD_BIGHEAD_SCALE if wild_kind == "bighead" and Game.phase == "playing" else 1.0
+	for p in players.values():
+		if p.visual and p.visual.head_scaler:
+			p.visual.head_scaler.target = hs
 
 
 func _physics_process(_dt: float) -> void:
@@ -417,6 +464,8 @@ func _on_event(msg: Dictionary) -> void:
 			var l := _player(msg.leader)
 			if l and hud:
 				hud.feed("%s now carries the bounty!" % l.display_name)
+		"wild":
+			_on_wild(str(msg.kind), float(msg.until))
 		"double_time":
 			Audio.play("vo_combo", -2.0)
 			if hud:
@@ -559,10 +608,15 @@ func _on_ult(msg: Dictionary) -> void:
 	var vpos: Vector3 = msg.pos
 	var vyaw := float(msg.yaw)
 	var window := float(msg.get("window", 0.3))
+	var scene := int(msg.get("scene", 0))
+	var faced := int(msg.get("faced", 0))
 	if a.is_owned():
-		a.begin_ult("a", float(msg.start), float(msg.dur), float(msg.impact), vpos, vyaw, window)
+		a.begin_ult("a", float(msg.start), float(msg.dur), float(msg.impact), vpos, vyaw, window, scene)
 	if v.is_owned():
-		v.begin_ult("v", float(msg.start), float(msg.dur), float(msg.impact), vpos, vyaw, window)
+		v.begin_ult("v", float(msg.start), float(msg.dur), float(msg.impact), vpos, vyaw, window, scene)
+	# remote players' animation is driven by the network, but the cinematic scene picks their clips
+	a.ult_scene = scene
+	v.ult_scene = scene
 	a.meter = 0
 	var cine := UltCinematic.new()
 	cine.setup(self, a, v, msg)
@@ -572,7 +626,7 @@ func _on_ult(msg: Dictionary) -> void:
 	if hud:
 		hud.feed("%s unleashed the GOLDEN FINGER on %s!" % [a.display_name, v.display_name])
 		if _is_local(v):
-			hud.ult_qte_begin(float(msg.start), float(msg.impact), window)
+			hud.ult_qte_begin(float(msg.start), float(msg.impact), window, faced)
 
 
 ## Server ruling on a Golden Finger: "hit" (points land), "blocked" (the victim shoved it away) or

@@ -1,6 +1,6 @@
 """Collect licensed Kenney (CC0) sounds into the game and synthesize original SFX/ambience.
 
-Usage:  python -I tools/collect_audio.py
+Usage:  python -I tools/collect_audio.py [--cine]   (--cine: only the Golden Finger cinematic sounds)
 Output: game/assets/audio/{sfx,ui,voice,jingles,ambience,synth}/...
         game/assets/audio/AUDIO_SOURCES.json
 """
@@ -256,6 +256,48 @@ def birds(d=24.0):
     return np.stack([x * (1 - pan), x * pan]) * 0.6
 
 
+# ---- Golden Finger cinematic sounds (added for the two finisher scenes)
+def slurp(d=0.62):
+    """Cartoon 'shlurp': a wet, bubbly noise band sweeping up, with a little pitched gurgle."""
+    t = t_axis(d)
+    u = t / d
+    n = len(t)
+    centre = 500 + 2600 * u ** 1.4
+    wet = np.zeros(n)
+    for c0 in (0.0, 0.33, 0.66):
+        seg = (u >= c0) & (u < c0 + 0.34)
+        wet += bandpass_noise(n, 300, 4200) * seg
+    wet = lowpass(wet, centre)
+    gurgle = osc(220 + 500 * u + 60 * np.sin(2 * np.pi * 23 * t), "tri") * 0.35
+    bubbles = np.sin(2 * np.pi * 31 * t) ** 8
+    x = (wet * 2.2 + gurgle) * (0.55 + 0.45 * bubbles)
+    return x * env_adsr(n, 0.03, 0.1, 0.8, 0.12)
+
+
+def yelp(d=0.75):
+    """Kazoo-ish rising 'YEE-OOOW!' squeal for the launched victim."""
+    t = t_axis(d)
+    u = t / d
+    f = 380 + 900 * np.sin(np.pi * np.clip(u * 1.25, 0, 1)) ** 0.7 + 25 * np.sin(2 * np.pi * 9 * t)
+    buzz = osc(f, "saw") * 0.5 + osc(f * 2, "square") * 0.15 + osc(f * 0.5, "tri") * 0.3
+    x = lowpass(buzz, 1800 + 2400 * np.sin(np.pi * u))
+    return x * env_adsr(len(t), 0.02, 0.08, 0.85, 0.2)
+
+
+def rocket(d=1.1):
+    """Firework fizz with a rising whistle: the finger-gun launch."""
+    t = t_axis(d)
+    u = t / d
+    n = len(t)
+    fizz = bandpass_noise(n, 1500, 9000) * (0.6 + 0.4 * rng.standard_normal(n).clip(-1, 1) ** 2)
+    whistle = osc(700 + 2200 * u ** 0.8) * 0.35
+    rumble = lowpass(rng.standard_normal(n), 120) * 3.0 * np.exp(-t * 4)
+    return (fizz * 0.8 + whistle + rumble) * env_adsr(n, 0.005, 0.1, 0.8, 0.35)
+
+
+CINE_SYNTH = {"slurp": slurp, "yelp": yelp, "rocket": rocket}
+
+
 def main():
     sources = []
     for dest, items in COPY.items():
@@ -273,6 +315,7 @@ def main():
         "yoink": yoink(), "slide_scrape": zip_slide(), "ding_1": ding_combo(880), "ding_2": ding_combo(1046),
         "ding_3": ding_combo(1318),
     }
+    synth.update({k: fn() for k, fn in CINE_SYNTH.items()})
     for name, x in synth.items():
         p = OUT / "synth" / f"{name}.wav"
         write_wav(p, x)
@@ -287,5 +330,22 @@ def main():
     print("copied/synth", len(sources))
 
 
+def cine_only():
+    """Write just the cinematic sounds (no Kenney downloads needed) and list them in AUDIO_SOURCES.json."""
+    src_path = OUT / "AUDIO_SOURCES.json"
+    sources = json.loads(src_path.read_text())
+    have = {e["file"] for e in sources}
+    for name, fn in CINE_SYNTH.items():
+        p = OUT / "synth" / f"{name}.wav"
+        write_wav(p, fn())
+        rel = str(p.relative_to(ROOT / "game")).replace("\\", "/")
+        if rel not in have:
+            sources.append({"file": rel, "source": "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)", "license": "CC0 1.0 (project original)"})
+    if len(sources) > len(have):   # leave the file untouched when the entries are already listed
+        src_path.write_text(json.dumps(sources, indent=2))
+    print("cinematic sounds", list(CINE_SYNTH), "sources", len(sources))
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    cine_only() if "--cine" in sys.argv else main()

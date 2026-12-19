@@ -403,6 +403,224 @@ flex_pose = {"upperarm_l": [("ik", (0.26, -0.02, 0.62), (0.6, 0.05, -0.25))], "u
 flex = {0: flex_pose, 20: {k: list(v) for k, v in flex_pose.items()} | {"pelvis": [("loc", (0, 0, -0.03))], "spine_03": [(X, -6)]}, 40: flex_pose}
 make_clip("flex", base, flex, 40)
 
+# ------------------------------------------------------------------ Golden Finger cinematics
+# Clothed, cartoon slapstick only: every jab stops at the seat of the pants.
+
+def shape_hand(side, direction, extended=("index",), thumb="tuck"):
+    """Aim the hand along `direction` with the `extended` fingers straight and the others curled into
+    a fist. thumb: "tuck" (over the curled fingers) or "up" (finger-gun style)."""
+    hand = pbones[f"hand_{side}"]
+    D = Vector(direction).normalized()
+    lead = extended[0]
+    cur = (pbones[f"{lead}_01_{side}"].head - hand.head).normalized()
+    _rotate_bone_about(hand, hand.head.copy(), cur.rotation_difference(D).to_matrix())
+    across = pbones[f"pinky_01_{side}"].head - pbones[f"index_01_{side}"].head
+    across = (across - D * across.dot(D)).normalized()
+    want = D.cross(Vector((0, 0, 1)))
+    if want.length > 1e-3:
+        want = want.normalized()
+        if want.dot(across) < 0:
+            want = -want
+        axis, ang = across.rotation_difference(want).to_axis_angle()
+        _rotate_bone_about(hand, hand.head.copy(), Quaternion(D, ang if axis.dot(D) >= 0 else -ang).to_matrix())
+    for f in extended:
+        for i in (1, 2, 3):
+            b = pbones[f"{f}_0{i}_{side}"]
+            _rotate_bone_about(b, b.head.copy(), (b.tail - b.head).normalized().rotation_difference(D).to_matrix())
+    knuckles = (pbones[f"pinky_01_{side}"].head - pbones[f"index_01_{side}"].head).normalized()
+    thumb_ref = pbones[f"thumb_02_{side}"].head.copy()
+    for f in ("index", "middle", "ring", "pinky"):
+        if f in extended:
+            continue
+        for i, deg in ((1, 80), (2, 95), (3, 70)):
+            b = pbones[f"{f}_0{i}_{side}"]
+            best = None
+            for sgn in (1, -1):
+                R = Quaternion(knuckles, math.radians(deg * sgn)).to_matrix()
+                M_old = b.matrix.copy()
+                _rotate_bone_about(b, b.head.copy(), R)
+                d = (pbones[f"{f}_03_{side}"].tail - thumb_ref).length
+                b.matrix = M_old
+                bpy.context.view_layer.update()
+                if best is None or d < best[0]:
+                    best = (d, R)
+            _rotate_bone_about(b, b.head.copy(), best[1])
+    if thumb == "up":
+        up = (D * 0.25 + Vector((0, 0, 1))).normalized()
+        for n in (f"thumb_01_{side}", f"thumb_02_{side}", f"thumb_03_{side}"):
+            b = pbones[n]
+            cur_dir = (b.tail - b.head).normalized()
+            new_dir = (cur_dir * 0.3 + up * 0.7).normalized()
+            _rotate_bone_about(b, b.head.copy(), cur_dir.rotation_difference(new_dir).to_matrix())
+    else:
+        curled = [f for f in ("middle", "ring", "index") if f not in extended]
+        tgt = pbones[f"{curled[0]}_02_{side}"].head.copy() if curled else hand.head.copy()
+        for n in (f"thumb_02_{side}", f"thumb_03_{side}"):
+            b = pbones[n]
+            cur_dir = (b.tail - b.head).normalized()
+            new_dir = (cur_dir * 0.4 + (tgt - b.head).normalized() * 0.6).normalized()
+            _rotate_bone_about(b, b.head.copy(), cur_dir.rotation_difference(new_dir).to_matrix())
+
+
+def make_hand_clip(name, base_pose, keys, length):
+    """Like make_custom_clip, but each key may carry "hands": {side: (direction, extended, thumb)}."""
+    act = bpy.data.actions.new(name)
+    act.use_fake_user = True
+    arm.animation_data.action = act
+    for pb in pbones:
+        pb.rotation_mode = "QUATERNION"
+    for frame in sorted(keys):
+        k = keys[frame]
+        for pb in pbones:
+            loc, quat = base_pose[pb.name]
+            pb.rotation_quaternion = quat
+            pb.location = loc
+        bpy.context.view_layer.update()
+        feet = {s: pbones[f"foot_{s}"].matrix.copy() for s in "lr"}
+        if "pelvis" in k:
+            pp = pbones["pelvis"]
+            pp.matrix = Matrix.Translation(Vector(k["pelvis"])) @ pp.matrix
+            bpy.context.view_layer.update()
+        for bone, ops in k.get("body", []):
+            pb = pbones[bone]
+            M = pb.matrix.copy()
+            h = M.to_translation()
+            for ax, deg in ops:
+                R = Quaternion(Vector(ax), math.radians(deg)).to_matrix().to_4x4()
+                M = Matrix.Translation(h) @ R @ Matrix.Translation(-h) @ M
+            pb.matrix = M
+            bpy.context.view_layer.update()
+        if k.get("plant", True):
+            plant_feet(feet)
+        for side, (tgt, pole) in k.get("arms", {}).items():
+            if tgt[0] == "mouth":
+                # wrist placed so the extended finger's tip lands on the lips: tgt = ("mouth", finger dir, nudge)
+                tgt = mouth_wrist_target(side, tgt[1], tgt[2])
+            solve_arm_ik(f"upperarm_{side}", tgt, pole)
+        for side, (d, ext, th) in k.get("hands", {}).items():
+            shape_hand(side, d, ext, th)
+        for pb in pbones:
+            pb.keyframe_insert("rotation_quaternion", frame=frame)
+            pb.keyframe_insert("location", frame=frame)
+    act.frame_range = (min(keys), length)
+    log("authored", name, len(keys), "keys")
+    return act
+
+
+MID = ("middle",)
+# lips, relative to the Head bone in its rest frame (matches the face decal: mouth ~3 cm above the
+# Head bone, the face ~11 cm in front of it); hand + middle finger length from the rig
+MOUTH_OFS = Vector((0.0, -0.10, 0.08))
+FINGER_LEN = (bones["middle_03_r"].tail_local - bones["hand_r"].head_local).length
+
+
+def mouth_wrist_target(side, direction, nudge):
+    """Pelvis-relative IK target for the wrist so the middle fingertip touches the (posed) lips."""
+    hb = pbones["Head"]
+    rot = hb.matrix.to_3x3() @ REST["Head"].inverted()
+    mouth = hb.head + rot @ MOUTH_OFS
+    D = Vector(direction).normalized()
+    wrist = mouth - D * FINGER_LEN * 0.92 + Vector(nudge)
+    return tuple(wrist - pbones["pelvis"].head)
+
+# --- scene 0: "the lick" (attacker): middle finger up to the mouth, two exaggerated licks, a little
+# flourish, then the crouched wind-up that the jab starts from. 39 frames, holds the last pose.
+LICK_D = (0.0, 0.22, 0.975)          # finger pointing up, tipped back toward the face
+LICK_POLE = (-0.5, 0.1, -0.5)
+lick_head = [("neck_01", [(X, -4)]), ("Head", [(X, -10)])]      # chin up a little, mouth to the finger
+
+
+def lick_key(nudge_z, head=lick_head, extra=()):
+    return {"body": list(head) + list(extra), "arms": {"r": (("mouth", LICK_D, (0, 0, nudge_z)), LICK_POLE), "l": left_balance},
+            "hands": {"r": (LICK_D, MID, "tuck")}}
+
+
+lick = {
+    0: {},
+    6: {"arms": {"r": ((-0.12, -0.20, 0.36), (-0.5, 0.3, -0.3)), "l": left_balance},
+        "hands": {"r": ((0.0, -0.3, 0.95), MID, "tuck")}},
+    10: lick_key(-0.045),
+    14: lick_key(0.02, extra=[("spine_03", [(X, -4)])]),        # long slow lick upwards
+    18: lick_key(-0.04),
+    22: lick_key(0.025, extra=[("spine_03", [(X, -4)])]),
+    26: {"body": [("Head", [(X, -6)])], "arms": {"r": ((-0.14, -0.32, 0.46), (-0.5, 0.3, -0.3)), "l": left_balance},
+         "hands": {"r": ((0.0, -0.35, 0.94), MID, "tuck")}},
+    32: {"pelvis": (0, 0.02, -0.12), "body": lean + [("spine_03", [(Z, -10)])],
+         "arms": {"r": ((-0.19, 0.02, -0.12), (-0.45, 0.4, -0.15)), "l": left_balance},
+         "hands": {"r": ((0.0, -0.45, 0.89), MID, "tuck")}},
+    39: {"pelvis": (0, 0.03, -0.13), "body": lean + [("spine_03", [(Z, -12)])],
+         "arms": {"r": ((-0.20, 0.04, -0.13), (-0.45, 0.4, -0.15)), "l": left_balance},
+         "hands": {"r": ((0.0, -0.45, 0.89), MID, "tuck")}},
+}
+make_hand_clip("ult_lick", base, lick, 39)
+
+# the jab that follows: the poke with the middle finger, a bigger lunge. Contact at POKE_CONTACT (frame 9).
+jab = {}
+for f, k in poke.items():
+    k2 = {kk: vv for kk, vv in k.items() if kk != "point"}
+    if "point" in k:
+        k2["hands"] = {"r": (k["point"]["r"], MID, "tuck")}
+    if f in (7, POKE_CONTACT, 11) and "pelvis" in k:
+        px, py, pz = k["pelvis"]
+        k2["pelvis"] = (px, py - 0.05, pz - 0.02)
+    jab[f] = k2
+make_hand_clip("ult_jab", base, jab, 22)
+
+# --- scene 1: "the finger gun" (attacker): hands clasped together, both index + middle fingers out,
+# thumbs up (like the reference sketch), sneaking crouch, then a lunge at the seat of the pants.
+GUN = ("index", "middle")
+crouch = [("spine_01", [(X, 30)]), ("spine_02", [(X, 10)]), ("neck_01", [(X, -14)]), ("Head", [(X, -24)])]
+
+
+def gun_key(pelvis, hands_at, d, extra=()):
+    lx, ly, lz = hands_at
+    return {"pelvis": pelvis, "body": crouch + list(extra),
+            "arms": {"l": ((lx + 0.035, ly, lz), (0.5, 0.3, -0.35)), "r": ((lx - 0.035, ly, lz), (-0.5, 0.3, -0.35))},
+            "hands": {"l": (d, GUN, "up"), "r": (d, GUN, "up")}}
+
+
+AIM = (0.0, -0.80, 0.60)
+gun_aim = {
+    0: {},
+    8: gun_key((0, 0.02, -0.20), (0.0, -0.26, -0.02), AIM),
+    14: gun_key((0, 0.03, -0.24), (0.0, -0.30, 0.00), AIM),
+    22: gun_key((0, 0.03, -0.20), (0.0, -0.27, -0.03), AIM, [("Head", [(Z, 8)])]),
+    30: gun_key((0, 0.03, -0.24), (0.0, -0.30, 0.00), AIM, [("Head", [(Z, -8)])]),
+    38: gun_key((0, 0.03, -0.20), (0.0, -0.27, -0.03), AIM),
+    45: gun_key((0, 0.03, -0.24), (0.0, -0.30, 0.00), AIM),
+}
+make_hand_clip("ult_gun_aim", base, gun_aim, 45)
+GUN_CONTACT = 5   # 0.167 s at 30 fps - mirrored by Player.GUN_CONTACT in GDScript
+gun_thrust = {
+    0: gun_key((0, 0.03, -0.24), (0.0, -0.30, 0.00), AIM),
+    3: gun_key((0, 0.06, -0.27), (0.0, -0.16, -0.06), AIM, [("spine_01", [(X, 6)])]),
+    GUN_CONTACT: gun_key((0, -0.10, -0.16), (0.0, -0.50, 0.06), (0.0, -0.90, 0.44), [("spine_01", [(X, -8)])]),
+    9: gun_key((0, -0.11, -0.14), (0.0, -0.52, 0.12), (0.0, -0.86, 0.51), [("spine_01", [(X, -10)])]),
+    14: gun_key((0, -0.10, -0.12), (0.0, -0.50, 0.20), (0.0, -0.78, 0.62), [("spine_01", [(X, -12)]), ("Head", [(X, -8)])]),
+    24: gun_key((0, -0.08, -0.12), (0.0, -0.48, 0.18), (0.0, -0.78, 0.62), [("spine_01", [(X, -12)])]),
+}
+make_hand_clip("ult_gun_thrust", base, gun_thrust, 24)
+
+# victim of scene 1: launched into the air clutching the seat of the pants, back arched, head thrown
+# back, legs pedalling wildly (loop, 16 frames; game code adds the launch and a spin)
+rocket_hold = {"upperarm_l": [("ik", (0.10, 0.16, -0.04), (0.35, 0.45, 0.0))], "upperarm_r": [("ik", (-0.10, 0.16, -0.04), (-0.35, 0.45, 0.0))],
+               "pelvis": [(X, -16)], "spine_01": [(X, -12)], "spine_02": [(X, -10)], "neck_01": [(X, -10)], "Head": [(X, -26)]}
+
+
+def pedal(lt, rt, lc, rc):
+    d = {k: list(v) for k, v in rocket_hold.items()}
+    d["thigh_l"] = [(X, lt)]
+    d["thigh_r"] = [(X, rt)]
+    d["calf_l"] = [(X, lc)]
+    d["calf_r"] = [(X, rc)]
+    return d
+
+
+rocket = {0: pedal(-70, -5, 95, 20), 4: pedal(-35, -40, 50, 60), 8: pedal(-5, -70, 20, 95), 12: pedal(-40, -35, 60, 50),
+          16: pedal(-70, -5, 95, 20)}
+make_clip("rocket_air", base, rocket, 16)
+LOOPING |= {"rocket_air"}
+
 # ------------------------------------------------------------------ export
 arm.animation_data.action = bpy.data.actions["idle"]
 bpy.context.scene.frame_set(1)

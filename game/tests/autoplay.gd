@@ -1,6 +1,9 @@
 extends Node
 ## Automated play test driven from the command line:
 ##   --autotest=practice [--mode=brawl] [--difficulty=0..2] [--shots=DIR] [--secs=N]   offline match, local player on autopilot
+##       [--ultcine=0|1|-1]  keep charging the local player's Golden Finger, fire it at whoever is near and
+##                           save frames through each cinematic to --shots (scene forced; -1 = random)
+##       [--wild=bighead|moon|turbo]  force that Wild Card event, starting 3 s into the match
 ##   --autotest=host --port=P                                       desktop host, waits for a client, starts match
 ##   --autotest=join --addr=A --port=P [--code=ABCD]                joins (WebSocket), plays on autopilot
 ##   --autotest=server_create --addr=ws://H:P                       creates a room on a dedicated server, prints the code
@@ -24,6 +27,10 @@ var _addr := "127.0.0.1"
 var _mode := "brawl"
 var _difficulty := 2
 var _fps_samples: Array[float] = []
+var _ultcine := -2              # -2 off; otherwise the forced scene (-1 random)
+var _ult_shot_times := []        # pending [server_time, label]
+var _ult_try_t := 0.0
+var _ult_imgs := []
 
 
 func begin(m, args: Array) -> void:
@@ -45,6 +52,11 @@ func begin(m, args: Array) -> void:
 			_difficulty = clampi(int(a.substr(13)), 0, 2)
 		elif a.begins_with("--code="):
 			_code = a.substr(7)
+		elif a.begins_with("--wild="):
+			RoomServer.debug_wild = a.substr(7)
+		elif a.begins_with("--ultcine="):
+			_ultcine = int(a.substr(10))
+			RoomServer.debug_scene = _ultcine
 	if shots_dir != "":
 		DirAccess.make_dir_recursive_absolute(shots_dir)
 	main.autopilot = true
@@ -82,6 +94,12 @@ func _on_event(msg: Dictionary) -> void:
 		return
 	if stats.has(t):
 		stats[t] += 1
+	if t == "ult" and _ultcine > -2 and shots_dir != "" and int(msg.a) == Game.my_id:
+		var st := float(msg.start)
+		var n: int = stats.ult
+		for k in [0.15, 0.5, 0.75, 1.0, 1.25, 1.55, 1.8, 1.95, 2.15, 2.4, 2.7, 3.1, 3.45]:
+			if k < float(msg.dur) + 0.1:
+				_ult_shot_times.append([st + k, "ult%d_s%d_%.2f" % [n, int(msg.get("scene", 0)), k]])
 	if t in ["tagged", "blocked", "picked", "used", "tripped", "golden", "host", "left", "ult", "ult_denied", "ult_hit", "ult_blocked", "guarded", "shielded", "double_time", "overtime", "away", "back"]:
 		print("AUTOTEST event ", t, " ", JSON.stringify(_short(msg)))
 
@@ -113,6 +131,8 @@ func _process(dt: float) -> void:
 			Net.send({"t": "start"})
 	if role == "join" and Game.phase == "lobby" and Game.players.has(Game.my_id) and not Game.players[Game.my_id].ready:
 		Net.send({"t": "ready", "v": true})
+	if Game.phase == "playing" and _ultcine > -2:
+		_drive_ult(dt)
 	if Game.phase == "playing":
 		_observe_sync()
 		_fps_samples.append(Engine.get_frames_per_second())
@@ -170,6 +190,37 @@ func _diag() -> void:
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576])
+
+
+## --ultcine: top up the local player's meter (on the local practice server too) and fire the Golden
+## Finger at the nearest player; save the scheduled cinematic frames.
+func _drive_ult(dt: float) -> void:
+	var now := Net.server_time()
+	var taken := false
+	for e in _ult_shot_times.duplicate():
+		if now >= float(e[0]) and not taken:
+			# one capture per frame, kept in memory (saving PNGs mid-cinematic stalls the game)
+			taken = true
+			_ult_shot_times.erase(e)
+			var label: String = e[1]
+			_ult_imgs.append([get_viewport().get_texture().get_image(), label, now - float(e[0])])
+	if _ult_shot_times.is_empty() and not _ult_imgs.is_empty():
+		for im in _ult_imgs:
+			im[0].save_png("%s/%s.png" % [shots_dir, im[1]])
+			print("AUTOTEST ult_shot %s late=%.3f" % [im[1], im[2]])
+		_ult_imgs.clear()
+	_ult_try_t -= dt
+	if _ult_try_t > 0.0 or not _ult_shot_times.is_empty() or main.match_node == null:
+		return
+	_ult_try_t = 0.5
+	var lp: Player = main.match_node.local_player
+	if lp == null or lp.state == Player.St.ULT or Net.server == null:
+		return
+	for r in Net.server.rooms.values():
+		if r.players.has(Game.my_id):
+			r.players[Game.my_id].meter = 100.0
+	lp.meter = 100
+	lp._try_ult()
 
 
 func _shot() -> void:

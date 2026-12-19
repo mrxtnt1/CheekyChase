@@ -196,7 +196,7 @@ static func create(main) -> Control:
 	var f := _frame("CREATE PRIVATE ROOM", "You become the host. Share the invite link or 4-letter code with up to 4 friends.")
 	var col: VBoxContainer = f[1]
 	_name_row(col)
-	var s := {"mode": "brawl", "duration": 180, "bots": 0, "difficulty": 1, "powerups": 2, "max": 5}
+	var s := {"mode": "brawl", "duration": 180, "bots": 0, "difficulty": 1, "powerups": 2, "max": 5, "wild": true}
 	_room_settings_ui(col, s)
 	col.add_child(UIKit.spacer(4))
 	var srv := _server_row(main, col)
@@ -244,7 +244,7 @@ static func join(main) -> Control:
 static func training(main) -> Control:
 	var f := _frame("TRAINING", "Offline match against bots - learn the poke, the dodge and the Golden Finger. Nothing goes online.")
 	var col: VBoxContainer = f[1]
-	var s := {"mode": "brawl", "duration": 180, "bots": 3, "difficulty": 1, "powerups": 2, "max": 5}
+	var s := {"mode": "brawl", "duration": 180, "bots": 3, "difficulty": 1, "powerups": 2, "max": 5, "wild": true}
 	_room_settings_ui(col, s, true)
 	var go := UIKit.accent_button("START TRAINING", func(): main.start_practice(s), UIKit.TANGERINE, 300)
 	col.add_child(UIKit.spacer(6))
@@ -286,6 +286,10 @@ static func _room_settings_ui(parent: VBoxContainer, s: Dictionary, training := 
 		changed.call()), 170))
 	parent.add_child(_row("Power-ups", option(POWERUP_NAMES, int(s.powerups), func(i):
 		s.powerups = i
+		changed.call()), 170))
+	# Wild Card events: big heads, moon gravity, turbo - short arena-wide surprises
+	parent.add_child(_row("Wild cards", option(["Off", "On"], 1 if bool(s.get("wild", true)) else 0, func(i):
+		s.wild = i == 1
 		changed.call()), 170))
 	if not training:
 		parent.add_child(_row("Max players", option(["2", "3", "4", "5"], clampi(int(s.get("max", 5)) - 2, 0, 3), func(i):
@@ -619,6 +623,9 @@ static func howto(main) -> Control:
 
 [b]Power-ups[/b] float around the arena - walk into one, use it with %s:
 Banana (speed + slippery peel trap), Fizz Energy Drink (endless stamina), Ghost Chili (longer, faster pokes), Bubble Shield (blocks pokes), Rocket Sneakers (much faster), Choco Bar (stamina, cures chill, +meter), Ice Cube (chills nearby rivals), Golden Star (+40%% meter).
+
+[b]Wild cards[/b] (lobby option): every minute or so the whole arena gets 15 seconds of silliness - [b]Big Head Mode[/b], [b]Moon Gravity[/b] or [b]Turbo Time[/b].
+Each Golden Finger you have already faced this match makes the next one [b]harder to block[/b] - the gold zone shrinks (faster on Hard).
 
 [b]Bonuses:[/b] sneak attacks, catching sprinters, revenge and combos score extra. The last 30 seconds are [b]double points[/b]; a tie at the buzzer goes to [b]sudden death[/b].
 

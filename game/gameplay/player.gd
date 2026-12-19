@@ -12,7 +12,8 @@ enum St { NORMAL, DODGE, SLIDE, POKE, FEINT, STUMBLE, HIT, RAGDOLL, GETUP, EMOTE
 ## Network animation table (index is sent over the wire)
 const ANIMS := ["idle", "walk", "jog", "sprint", "jump_start", "fall", "land", "crouch_idle", "crouch_walk", "roll",
 	"slide_start", "slide", "slide_exit", "poke", "feint", "surprised_jump", "knockdown", "get_up", "dazed", "dance", "cheer",
-	"flex", "taunt_no", "fold_arms", "hit_front", "hit_knockback", "flip_air", "idle_talk", "phone", "push", "hit_head"]
+	"flex", "taunt_no", "fold_arms", "hit_front", "hit_knockback", "flip_air", "idle_talk", "phone", "push", "hit_head",
+	"ult_lick", "ult_jab", "ult_gun_aim", "ult_gun_thrust", "rocket_air", "ouch_hop"]
 const EMOTES := ["dance", "flex", "taunt_no", "cheer"]
 
 const RUN_SPEED := 5.2
@@ -38,6 +39,9 @@ const DODGE_COOLDOWN := 0.85
 const SLIDE_TIME := 0.85
 const SLIDE_SPEED := 10.8
 const POKE_CONTACT := 0.30          # seconds into "poke" = contact frame 9 @30fps (build_animations.py)
+const GUN_CONTACT := 5.0 / 30.0     # seconds into "ult_gun_thrust" = contact frame 5 (build_animations.py)
+const LICK_LEN := 39.0 / 30.0        # length of "ult_lick"
+const GUN_AIM_LEN := 45.0 / 30.0     # length of "ult_gun_aim"
 const POKE_STANDOFF := 0.64         # ideal attacker->victim distance for the hand to reach the seat
 const POKE_TIME := 0.62            # clip is 0.733 s; control returns a little before the end
 const POKE_ACTIVE_START := 0.22    # anim time the contact window opens (it closes at the tuning's "window")
@@ -125,6 +129,8 @@ var _ult_launched := false
 var _ult_req_t := -10.0
 var ult_outcome := ""                # "" until the server rules: "hit" | "blocked" | "cancel"
 var ult_window := 0.3                # victim's block window before the impact (seconds)
+var ult_scene := 0                   # which finisher cinematic (RoomServer.ULT_SCENES): 0 lick, 1 finger gun
+var cine_spin := 0.0                 # extra visual yaw while a cinematic tumbles this player (set by UltCinematic)
 var ult_block_at := -1.0             # cinematic time the victim pressed Block (-1 = not yet)
 var _ult_outcome_t := 0.0
 var _ult_answered := false
@@ -278,6 +284,8 @@ func _simulate(dt: float) -> void:
 	coyote = COYOTE if on_floor else maxf(0.0, coyote - dt)
 	var move: Vector3 = input.move
 	var speed_mult := 1.0
+	if arena and arena.has_method("wild_speed"):
+		speed_mult *= arena.wild_speed()
 	if has_power("sneakers"):
 		speed_mult *= 1.3
 	if has_power("banana"):
@@ -481,6 +489,8 @@ func _simulate(dt: float) -> void:
 	# ---------------- vertical
 	if state != St.RAGDOLL:
 		var g := GRAVITY * (FALL_GRAVITY_MULT if velocity.y < 0.0 else 1.0)
+		if arena and arena.has_method("wild_gravity") and state != St.ULT:
+			g *= arena.wild_gravity()
 		if state == St.ULT and ult_role == "v" and _ult_launched:
 			g *= 0.42          # slow-motion hang time after the golden poke
 		velocity.y -= g * dt
@@ -498,7 +508,7 @@ func _simulate(dt: float) -> void:
 	if global_position.y < -20.0 and arena:
 		arena.respawn(self)
 	# ---------------- presentation
-	visual.rotation.y = facing_yaw
+	visual.rotation.y = facing_yaw + cine_spin
 	_footsteps(dt, nf)
 	_update_anim(sprinting)
 	visual.set_blink(is_invulnerable() and state in [St.NORMAL, St.POKE, St.FEINT, St.STUMBLE, St.DODGE, St.SLIDE] and now() < invuln_until, dt)
@@ -852,7 +862,7 @@ func teleport(t: Transform3D) -> void:
 		visual.stop_ragdoll(0.0)
 		_shape.disabled = false
 	_set_state(St.NORMAL)
-	visual.rotation.y = facing_yaw
+	visual.rotation.y = facing_yaw + cine_spin
 
 
 # ================================================================ animation
@@ -1085,9 +1095,10 @@ static func ult_poses(space: PhysicsDirectSpaceState3D, vpos: Vector3, vyaw: flo
 	return [vpos - f * POKE_STANDOFF, vpos]
 
 
-func begin_ult(role: String, start: float, dur: float, impact: float, vpos: Vector3, vyaw: float, window := 0.3) -> void:
+func begin_ult(role: String, start: float, dur: float, impact: float, vpos: Vector3, vyaw: float, window := 0.3, scene := 0) -> void:
 	var poses := Player.ult_poses(get_world_3d().direct_space_state, vpos, vyaw)
 	ult_role = role
+	ult_scene = scene
 	ult_start = start
 	ult_dur = dur
 	ult_impact = impact
@@ -1101,9 +1112,12 @@ func begin_ult(role: String, start: float, dur: float, impact: float, vpos: Vect
 	_ult_answered = false
 	_ult_bot_press = -1.0
 	if role == "v" and ctrl == Ctrl.BOT:
-		# bots sometimes read it: a timed press inside the window, by difficulty; otherwise they panic early
+		# bots sometimes read it: a timed press inside the window, by difficulty; otherwise they panic early.
+		# The narrower the window (it shrinks with every Golden Finger faced), the less often they read it.
 		var roll := randf()
-		if roll < [0.1, 0.2, 0.3][Player.difficulty()]:
+		var d := Player.difficulty()
+		var read_chance: float = [0.1, 0.2, 0.3][d] * clampf(window / RoomServer.ULT_BLOCK_WINDOW[d], 0.0, 1.0)
+		if roll < read_chance:
 			_ult_bot_press = impact - window * randf_range(0.15, 0.85)
 		elif roll < 0.6:
 			_ult_bot_press = impact - window - randf_range(0.1, 0.7)
@@ -1122,7 +1136,11 @@ func _ult_step(t: float) -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 	if ult_outcome == "blocked":
-		# the victim shoved the golden finger away: hold the push pose briefly, then carry on
+		# the victim shoved the golden finger away: the attacker stands BEHIND the victim, so the victim
+		# spins round to face them first (the shove used to go out the front, into thin air), holds the
+		# push pose briefly, then carries on
+		if ult_role == "v":
+			facing_yaw = lerp_angle(facing_yaw, ult_yaw + PI, minf(1.0, get_physics_process_delta_time() * 22.0))
 		if t - _ult_outcome_t > RoomServer.ULT_BLOCK_LOCK:
 			_end_ult()
 		return
@@ -1148,29 +1166,45 @@ func _ult_step(t: float) -> void:
 		elif not _ult_launched:
 			_ult_launched = true
 			knock_dir = forward()
-			velocity.y = 8.2
+			# scene 1 (finger gun) rockets the victim much higher, for the tumbling mid-air yelp
+			velocity.y = 12.5 if ult_scene == 1 else 8.2
 			visual.set_expression("surprised", true, 2.4)
 		else:
-			velocity.x = knock_dir.x * 1.4
-			velocity.z = knock_dir.z * 1.4
+			var drift := 2.2 if ult_scene == 1 else 1.4
+			velocity.x = knock_dir.x * drift
+			velocity.z = knock_dir.z * drift
 	if ut >= ult_dur and (is_on_floor() or ut > ult_dur + 1.2):
 		_end_ult()
 
 
+## The two finisher scenes share one timeline (dash, wind-up, contact exactly at ult_impact, payoff),
+## so the block timing is identical whichever scene the server picked.
 func _ult_anim() -> Array:
 	var ut := now() - ult_start
 	if ult_role == "a":
 		if ut < 0.28:
 			return ["sprint", 1.4]
-		if ut < ult_impact - 0.6:
+		if ult_scene == 1:
+			# finger gun: sneak up in a crouch with both hands clasped, then lunge
+			var lunge := ult_impact - GUN_CONTACT
+			if ut < lunge:
+				return ["ult_gun_aim", GUN_AIM_LEN / maxf(lunge - 0.28, 0.3)]
+			if ut < ult_impact + 0.7 or ult_outcome == "":
+				return ["ult_gun_thrust", 1.0]
 			return ["flex", 1.0]
+		# lick: lick the finger (twice, with relish), then the jab
+		var jab := ult_impact - POKE_CONTACT
+		if ut < jab:
+			return ["ult_lick", LICK_LEN / maxf(jab - 0.28, 0.3)]
 		if ut < ult_impact + 0.5 or ult_outcome == "":
-			return ["poke", 0.5 if ut < ult_impact else 1.0]
+			return ["ult_jab", 1.0]
 		return ["cheer", 1.0]
 	if ult_outcome == "blocked":
 		return ["push", 1.0]
 	if ut < ult_impact or ult_outcome == "":
 		return ["phone", 1.0]
+	if ult_scene == 1:
+		return ["rocket_air", 1.7] if not is_on_floor() or ut < ult_impact + 0.2 else ["ouch_hop", 1.3]
 	return ["surprised_jump", 0.55]
 
 
@@ -1217,6 +1251,7 @@ func _end_ult() -> void:
 		invuln_until = maxf(invuln_until, now() + 1.5)
 	ult_role = ""
 	ult_outcome = ""
+	cine_spin = 0.0
 	_set_state(St.NORMAL)
 
 # ================================================================ networking
@@ -1293,7 +1328,7 @@ func _remote_update(dt: float) -> void:
 		global_position = pos
 	facing_yaw = lerp_angle(a[2], b[2], k)
 	velocity = (b[3] as Vector3)
-	visual.rotation.y = facing_yaw
+	visual.rotation.y = facing_yaw + cine_spin
 	var fl: int = b[4]
 	var anim_name: String = ANIMS[clampi(int(b[5]), 0, ANIMS.size() - 1)]
 	var seq: int = b[6]

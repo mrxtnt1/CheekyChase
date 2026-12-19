@@ -897,5 +897,20 @@
         "file":  "assets/audio/ambience/birds_loop.wav",
         "source":  "Original (procedurally synthesized, tools/collect_audio.py)",
         "license":  "CC0 1.0 (project original)"
+    },
+    {
+        "file":  "assets/audio/synth/slurp.wav",
+        "source":  "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+        "license":  "CC0 1.0 (project original)"
+    },
+    {
+        "file":  "assets/audio/synth/yelp.wav",
+        "source":  "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+        "license":  "CC0 1.0 (project original)"
+    },
+    {
+        "file":  "assets/audio/synth/rocket.wav",
+        "source":  "Original (procedurally synthesized for Cheeky Chase, tools/collect_audio.py)",
+        "license":  "CC0 1.0 (project original)"
     }
 ]

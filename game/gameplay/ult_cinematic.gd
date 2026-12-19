@@ -6,6 +6,11 @@ extends Node3D
 ## bounces off and the attacker is shoved away). The impact waits for the server's ruling.
 ## Only the two involved players get the cinematic camera and letterbox; everyone else keeps
 ## full control and just sees the in-world effects.
+## Two scenes, picked by the server (msg.scene) so everyone sees the same one, both with the contact
+## exactly at `impact`. Clothed cartoon slapstick: every jab lands on the seat of the pants.
+##   0 "LICK & STICK": the attacker gives the finger a long, gross lick (close-up), then the jab.
+##   1 "FINGER GUN":   both hands clasped finger-gun style, a sneaky crouch, a lunge, and the victim
+##                     rockets into the air spinning and yelping.
 
 const GOLD := Color(1.0, 0.8, 0.2)
 
@@ -25,6 +30,11 @@ var _aura_t := 0.0
 var _light: OmniLight3D
 var _involved := false
 var _finished := false
+var scene := 0
+var _slurped := false
+var _spat := 0
+var _trail_t := 0.0
+var _yelped := false
 
 
 func setup(m: Match, attacker: Player, victim: Player, msg: Dictionary) -> void:
@@ -37,6 +47,7 @@ func setup(m: Match, attacker: Player, victim: Player, msg: Dictionary) -> void:
 	vyaw = float(msg.yaw)
 	gain = int(msg.get("gain", 15))
 	loss = int(msg.get("loss", 0))
+	scene = int(msg.get("scene", 0))
 	name = "UltCinematic"
 
 
@@ -65,6 +76,7 @@ func _ready() -> void:
 			arena.hud.cinematic(true, arena.local_player == a)
 	Audio.play_at("ult_start" if Audio.BANK.has("ult_start") else "jingle_golden", a.global_position + Vector3.UP, 0.0)
 	_title(a, "GOLDEN FINGER!", GOLD, 1.6)
+	_title(a, "LICK & STICK" if scene == 0 else "FINGER GUN", Color(1.0, 0.95, 0.8), 1.4, -0.32, 0.55)
 	Vfx.shockwave(arena, a.global_position + Vector3.UP * 0.05, GOLD, 2.5, 0.4)
 
 
@@ -75,7 +87,8 @@ func _process(dt: float) -> void:
 		_finish()
 		return
 	var ut := Net.server_time() - start
-	var tip := a.visual.fingertip()
+	var tip := _tip()
+	_scene_beats(ut, dt)
 	_light.global_position = tip
 	if ut > 0.25 and (ut < impact or outcome == ""):
 		_aura_t -= dt
@@ -104,9 +117,59 @@ func _process(dt: float) -> void:
 		var zoom_out := smoothstep(impact + 0.1, dur, ut)
 		var dist := 3.7 - 1.0 * zoom_in + 1.3 * zoom_out
 		var fov := 58.0 - 8.0 * zoom_in + 12.0 * zoom_out
-		arena.camera_rig.cine_set(mid, vyaw + PI * 0.5 + ut * 0.25, -0.16 - 0.1 * zoom_out, dist, fov)
+		var yaw := vyaw + PI * 0.5 + ut * 0.25
+		var pitch := -0.16 - 0.1 * zoom_out
+		if scene == 0:
+			# close-up on the attacker's face for the lick, from the front-side, then back to the wide shot
+			var close := smoothstep(0.3, 0.6, ut) * (1.0 - smoothstep(impact - 0.5, impact - 0.25, ut))
+			var face := a.visual.bone_global_position("Head") + Vector3.UP * 0.05
+			mid = mid.lerp(face, close)
+			dist = lerpf(dist, 1.6, close)
+			fov = lerpf(fov, 46.0, close)
+			yaw = lerp_angle(yaw, vyaw + PI * 0.62, close)   # 3/4 front from the side: the victim stands in front
+			pitch = lerpf(pitch, -0.05, close)
+		elif _impacted and outcome == "hit":
+			# follow the rocketing victim up, looking up at them
+			var up := smoothstep(impact, impact + 0.4, ut)
+			mid = mid.lerp(v.global_position + Vector3.UP * 0.9, up)
+			dist += 1.4 * up
+			pitch = lerpf(pitch, 0.18, up * (1.0 - zoom_out * 0.6))
+		arena.camera_rig.cine_set(mid, yaw, pitch, dist, fov)
 	if ut >= dur + 0.15:
 		_finish()
+
+
+## Where the golden glow sits: the licked middle finger (scene 0) or between the clasped hands (scene 1).
+func _tip() -> Vector3:
+	if scene == 1:
+		return (a.visual.bone_global_position("index_03_l") + a.visual.bone_global_position("index_03_r")) * 0.5
+	return a.visual.bone_global_position("middle_03_r") if Net.server_time() - start < impact - 0.35 else a.visual.fingertip()
+
+
+## Scene-specific sounds and effects (run on every client).
+func _scene_beats(ut: float, dt: float) -> void:
+	if scene == 0:
+		if not _slurped and ut >= 0.55:
+			_slurped = true
+			Audio.play_at("slurp", a.visual.bone_global_position("Head"), 1.0, 1.0, 0.05)
+			a.visual.set_expression("lick", true, 0.95)
+		# a couple of glistening drips flicked off the finger after each lick
+		if _spat < 2 and ut >= [0.92, 1.2][_spat]:
+			Vfx.spit(arena, _tip())
+			_spat += 1
+	elif _impacted and outcome == "hit":
+		if not _yelped:
+			_yelped = true
+			Audio.play_at("rocket", v.global_position + Vector3.UP, 0.0)
+			Audio.play_at("yelp", v.global_position + Vector3.UP * 1.5, 1.0, 1.0, 0.1)
+		# tumbling three full turns in the air (ends facing the same way), with a smoky trail
+		var k := clampf((ut - impact) / 1.3, 0.0, 1.0)
+		v.cine_spin = TAU * 3.0 * (1.0 - pow(1.0 - k, 2.0))
+		if k < 1.0:
+			_trail_t -= dt
+			if _trail_t <= 0.0:
+				_trail_t = 0.05
+				Vfx.rocket_trail(arena, v.visual.rear_zone_center())
 
 
 func _do_impact() -> void:
@@ -156,11 +219,11 @@ func _do_block() -> void:
 
 
 ## Floating 3D text over a character (visible to every client).
-func _title(p: Player, text: String, color: Color, hold: float, offset := 0.0) -> void:
+func _title(p: Player, text: String, color: Color, hold: float, offset := 0.0, size := 1.0) -> void:
 	var l := Label3D.new()
 	l.text = text
 	l.font = load("res://assets/fonts/Bungee-Regular.ttf")
-	l.font_size = 96
+	l.font_size = int(96 * size)
 	l.pixel_size = 0.0035
 	l.outline_size = 24
 	l.modulate = color
@@ -184,6 +247,8 @@ func _finish() -> void:
 	if _finished:
 		return
 	_finished = true
+	if is_instance_valid(v):
+		v.cine_spin = 0.0
 	if _involved and is_instance_valid(arena):
 		arena.camera_rig.cine_end()
 		if arena.hud:

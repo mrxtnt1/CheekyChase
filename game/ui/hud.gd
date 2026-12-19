@@ -15,6 +15,8 @@ var match_node: Match
 var _root: Control
 var _timer_lbl: Label
 var _mode_lbl: Label
+var _wild_kind := ""                 # Wild Card event shown under the timer ("" = none)
+var _wild_until := 0.0
 var _tag_lbl: Label
 var _timer_box: PanelContainer
 var _scores_box: VBoxContainer
@@ -181,7 +183,8 @@ func _build_qte() -> void:
 
 
 ## The local player is the victim of a Golden Finger: show the block timing bar.
-func ult_qte_begin(start: float, impact: float, window: float) -> void:
+## faced: how many Golden Fingers this player had already faced this match (the zone shrinks each time).
+func ult_qte_begin(start: float, impact: float, window: float, faced := 0) -> void:
 	_qte_on = true
 	_qte_pressed = ""
 	_qte_start = start
@@ -192,9 +195,11 @@ func ult_qte_begin(start: float, impact: float, window: float) -> void:
 	var z1 := (impact + RoomServer.ULT_BLOCK_LATE - _qte_from) / span * QTE_W
 	_qte_zone.position = Vector2(z0, 0)
 	_qte_zone.size = Vector2(z1 - z0, 26)
-	_qte_title.text = "BLOCK IT!"
+	_qte_title.text = "BLOCK IT!" if faced == 0 else "BLOCK IT! (GOLDEN FINGER #%d)" % (faced + 1)
 	_qte_title.add_theme_color_override("font_color", GOLD)
 	_qte_sub.text = "Press [%s] when the marker is in the gold zone - one try only!" % Settings.binding_text("block")
+	if faced > 0:
+		_qte_sub.text += "  The zone gets smaller every time!"
 	_qte_marker.color = UIKit.PAPER
 	_qte.modulate.a = 1.0
 	_qte.visible = true
@@ -513,13 +518,17 @@ func _process(_dt: float) -> void:
 		if hurry and not _hurry_said:
 			_hurry_said = true
 			Audio.play("vo_hurry_up", -2.0)
-	_tag_lbl.visible = Game.double_time or Game.overtime
+	_tag_lbl.visible = Game.double_time or Game.overtime or (_wild_kind != "" and Game.phase == "playing")
 	if Game.overtime:
 		_tag_lbl.text = "SUDDEN DEATH"
 		_tag_lbl.add_theme_color_override("font_color", UIKit.RED)
 	elif Game.double_time:
 		_tag_lbl.text = "DOUBLE POINTS"
 		_tag_lbl.add_theme_color_override("font_color", Color(1.0, 0.5, 0.8))
+	elif _wild_kind != "":
+		var left := maxf(0.0, _wild_until - Net.server_time())
+		_tag_lbl.text = "%s  %ds" % [{"bighead": "BIG HEADS", "moon": "MOON GRAVITY", "turbo": "TURBO"}.get(_wild_kind, "WILD CARD"), int(ceil(left))]
+		_tag_lbl.add_theme_color_override("font_color", Color(0.45, 0.85, 1.0))
 	var lp := match_node.local_player if match_node else null
 	if lp:
 		_stamina.value = lp.stamina
@@ -796,7 +805,14 @@ func cinematic(on: bool, attacker: bool) -> void:
 		ult_qte_end("cancel")
 
 
+## Wild Card event started or ended ("" = ended): shown under the timer with a countdown.
+func wild(kind: String, until: float) -> void:
+	_wild_kind = kind
+	_wild_until = until
+
+
 func on_match_start(msg: Dictionary) -> void:
+	_wild_kind = ""
 	_mode_lbl.text = Game.MODE_NAMES.get(str(msg.mode), "POKE PARTY").to_upper()
 	_hurry_said = false
 	_last_count = -1

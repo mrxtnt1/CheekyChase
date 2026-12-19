@@ -8,7 +8,7 @@ extends RefCounted
 ## Identity: every connection has a transport peer id (pid). Every player inside a room has a
 ## stable room-local player id (id, small integers) that survives reconnection; bots get ids too.
 
-const PROTOCOL := 5
+const PROTOCOL := 6
 const MAX_PLAYERS := 5
 const CODE_CHARS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const SNAP_RATE := 20.0
@@ -60,10 +60,24 @@ const ULT_GAIN_PTS := 15           # the attacker scores +15
 const ULT_LOSS_PTS := 10           # the victim loses 10 (never below 0)
 const ULT_RANGE := 4.0
 const ULT_DURATION := 3.0
+## Two finisher cinematics, picked at random by the server so every client plays the same one:
+## 0 "lick": licks the finger, then a jab at the seat of the pants; 1 "fingergun": both hands clasped
+## finger-gun style, a lunge at the seat, and the victim rockets into the air (a longer cinematic).
+## The impact moment is the same in both, so the block timing does not depend on the scene.
+const ULT_SCENES := 2
+const ULT_SCENE_DURATION := [3.0, 3.6]
+## Test hook only (tests/autoplay.gd --ultcine=N): force the scene. -1 = random (always in real play).
+static var debug_scene := -1
+## Test hook only (tests/autoplay.gd --wild=KIND): force the Wild Card kind and start it within seconds.
+static var debug_wild := ""
 const ULT_IMPACT := 1.9            # seconds into the cinematic where the poke lands
 ## The victim can block the Golden Finger by pressing Block inside a short window just before the
 ## impact (by difficulty). One try only: pressing too early uses it up.
 const ULT_BLOCK_WINDOW := [0.40, 0.30, 0.22]
+## ...and every Golden Finger a player has already faced this match shrinks their next window
+## (window = start * decay^faced, never below the floor). Harder rooms shrink it faster.
+const ULT_BLOCK_DECAY := [0.88, 0.80, 0.72]
+const ULT_BLOCK_FLOOR := [0.15, 0.10, 0.07]
 const ULT_BLOCK_LATE := 0.04       # grace after the impact moment
 const ULT_RESOLVE_GRACE := 0.3     # if the victim's client never answers, the hit lands this long after impact
 const ULT_BLOCK_LOCK := 0.9        # how long both stay locked after a block
@@ -75,6 +89,14 @@ const MODES := ["brawl", "golden", "bounty", "finger", "chaos"]
 const ITEMS := ["banana", "drink", "chili", "shield", "sneakers", "chocolate", "ice", "star"]
 const ITEM_WEIGHT := {"banana": 1.0, "drink": 1.0, "chili": 0.9, "shield": 0.8, "sneakers": 1.0, "chocolate": 0.9, "ice": 0.7, "star": 0.5}
 const ITEM_DURATION := {"banana": 6.0, "drink": 8.0, "chili": 10.0, "shield": 8.0, "sneakers": 10.0, "chocolate": 6.0}
+## ---- Wild Card events: every so often the whole arena gets a short silly rule change (lobby option)
+const WILD_KINDS := ["bighead", "moon", "turbo"]
+const WILD_DURATION := 15.0
+const WILD_FIRST := [30.0, 40.0]    # seconds into the match before the first one
+const WILD_GAP := [40.0, 55.0]      # quiet time between events
+const WILD_TURBO_SPEED := 1.35      # everyone's speed (the anti-cheat limit allows for it)
+const WILD_MOON_GRAVITY := 0.45
+const WILD_BIGHEAD_SCALE := 1.9
 const ICE_RADIUS := 9.0
 const ICE_SLOW := 4.0
 ## power-up frequency setting 0..3 -> [active pickups, respawn min, respawn max]
@@ -118,7 +140,7 @@ class Room:
 	var players := {}        # id -> Dictionary
 	var next_id := 1
 	var order := 0
-	var settings := {"mode": "brawl", "duration": 180, "bots": 0, "difficulty": 1, "powerups": 2, "max": 5, "public": false}
+	var settings := {"mode": "brawl", "duration": 180, "bots": 0, "difficulty": 1, "powerups": 2, "max": 5, "public": false, "wild": true}
 	var phase := "lobby"
 	var phase_end := 0.0
 	var match_start := 0.0
@@ -135,6 +157,10 @@ class Room:
 	var double_time := false
 	var overtime := false
 	var ults := []           # Golden Fingers waiting for their impact: {a, v, start, window, answered, missed}
+	var wild_kind := ""      # Wild Card event running now ("" = none)
+	var wild_until := 0.0
+	var wild_next := 0.0
+	var wild_last := ""
 
 
 func _init() -> void:
@@ -146,8 +172,10 @@ static func poke_tuning(difficulty: int, bot := false) -> Dictionary:
 	return POKE_TUNING[2 if bot else clampi(difficulty, 0, 2)]
 
 
-static func ult_block_window(difficulty: int) -> float:
-	return ULT_BLOCK_WINDOW[clampi(difficulty, 0, 2)]
+## Block window for a victim who has already faced `faced` Golden Fingers this match.
+static func ult_block_window(difficulty: int, faced := 0) -> float:
+	var d := clampi(difficulty, 0, 2)
+	return maxf(ULT_BLOCK_FLOOR[d], ULT_BLOCK_WINDOW[d] * pow(ULT_BLOCK_DECAY[d], maxi(faced, 0)))
 
 
 func now() -> float:
@@ -451,7 +479,7 @@ func _new_player(id: int, pid: int, name: String, ch: String, colors: Dictionary
 		"id": id, "pid": pid, "name": name, "char": ch, "colors": colors, "outfit": {}, "bot": bot, "ready": bot, "order": order,
 		"token": "", "away": false, "away_t": 0.0,
 		"score": 0, "tags": 0, "tagged": 0, "best_combo": 0, "combo": 0, "streak": 0, "last_tag": -99.0, "last_tagger": -1,
-		"dodges": 0, "ults": 0, "blocks": 0, "guarding": false, "guard_since": 0.0, "items_used": 0, "meter": 0.0, "ult_until": 0.0, "ult_ready_sent": false,
+		"dodges": 0, "ults": 0, "blocks": 0, "ult_faced": 0, "guarding": false, "guard_since": 0.0, "items_used": 0, "meter": 0.0, "ult_until": 0.0, "ult_ready_sent": false,
 		"invuln_until": 0.0, "stun_until": 0.0, "cooldown_until": 0.0, "item": "", "power": {},
 		"pos": Vector3.ZERO, "yaw": 0.0, "vel": Vector3.ZERO, "flags": 0, "anim": 0, "seq": 0, "act": 0,
 		"history": [], "last_state": 0.0, "violations": 0, "spawn": 0, "golden_time": 0.0, "styles": 0,
@@ -598,6 +626,8 @@ func _apply_settings(room: Room, s) -> void:
 		room.settings.bots = clampi(int(s.bots), 0, MAX_PLAYERS - 1)
 	if s.has("difficulty"):
 		room.settings.difficulty = clampi(int(s.difficulty), 0, 2)
+	if s.has("wild"):
+		room.settings.wild = bool(s.wild)
 	if s.has("powerups"):
 		# accepts the legacy bool or a 0..3 frequency (off / low / normal / high)
 		room.settings.powerups = (2 if s.powerups else 0) if typeof(s.powerups) == TYPE_BOOL else clampi(int(s.powerups), 0, 3)
@@ -667,11 +697,14 @@ func _start_match(room: Room) -> void:
 	room.double_time = false
 	room.overtime = false
 	room.ults.clear()
+	room.wild_kind = ""
+	room.wild_until = 0.0
+	room.wild_last = ""
 	var spawns := range(SPAWN_COUNT)
 	spawns.shuffle()
 	var i := 0
 	for p in room.players.values():
-		for k in ["score", "tags", "tagged", "combo", "best_combo", "styles", "streak", "dodges", "ults", "blocks", "items_used"]:
+		for k in ["score", "tags", "tagged", "combo", "best_combo", "styles", "streak", "dodges", "ults", "blocks", "items_used", "ult_faced"]:
 			p[k] = 0
 		p.guarding = false
 		p.meter = 0.0
@@ -707,7 +740,7 @@ func _match_start_msg(room: Room) -> Dictionary:
 	return {"t": "match_start", "spawns": sp, "mode": room.settings.mode, "duration": room.settings.duration,
 		"start": room.match_start, "end": room.phase_end if room.phase == "playing" else room.match_start + float(room.settings.duration),
 		"match": room.match_number, "phase": room.phase, "double_time": room.double_time, "overtime": room.overtime,
-		"pickups": pk, "bananas": bn}
+		"pickups": pk, "bananas": bn, "wild": room.wild_kind, "wild_until": room.wild_until}
 
 
 func _pickup_rate(room: Room) -> Array:
@@ -727,6 +760,7 @@ func _begin_play(room: Room) -> void:
 			_spawn_pickup(room, spots[k])
 	if room.settings.mode == "golden":
 		_assign_golden(room)
+	room.wild_next = now() + (3.0 if debug_wild != "" else _rng.randf_range(WILD_FIRST[0], WILD_FIRST[1]))
 
 
 func _pick_item_kind() -> String:
@@ -818,8 +852,10 @@ func _controlled(room: Room, pid: int, id: int) -> Dictionary:
 	return p
 
 
-func _speed_limit(p: Dictionary, t: float) -> float:
+func _speed_limit(p: Dictionary, t: float, room: Room = null) -> float:
 	var lim := BASE_SPEED_LIMIT
+	if room and room.wild_kind == "turbo":
+		lim *= WILD_TURBO_SPEED
 	if p.power.get("sneakers", 0.0) > t:
 		lim *= 1.35
 	if p.power.get("banana", 0.0) > t:
@@ -845,7 +881,7 @@ func _on_state(pid: int, msg: Dictionary) -> void:
 	if p.last_state > 0.0 and room.phase == "playing" and not msg.get("respawn", false) and t > float(p.ult_until) + 0.3:
 		var dt := clampf(t - p.last_state, 0.02, 1.0)
 		var d := Vector2(pos.x - p.pos.x, pos.z - p.pos.z).length()
-		var allowed := _speed_limit(p, t) * dt * 1.6 + 1.2
+		var allowed := _speed_limit(p, t, room) * dt * 1.6 + 1.2
 		if p.flags & F_RAGDOLL or int(msg.get("f", 0)) & F_RAGDOLL:
 			allowed += 6.0
 		if d > allowed:
@@ -1128,15 +1164,21 @@ func _on_ult(pid: int, msg: Dictionary) -> void:
 	ult_stats.ok += 1
 	a.meter = 0.0
 	a.ult_ready_sent = false
-	a.ult_until = t + ULT_DURATION
-	v.ult_until = t + ULT_DURATION
-	v.invuln_until = t + ULT_DURATION + 1.5
-	v.stun_until = t + ULT_DURATION
-	a.cooldown_until = t + ULT_DURATION
-	var window := ult_block_window(int(room.settings.difficulty))
+	var scene := debug_scene if debug_scene >= 0 else randi() % ULT_SCENES
+	var dur: float = ULT_SCENE_DURATION[scene]
+	a.ult_until = t + dur
+	v.ult_until = t + dur
+	v.invuln_until = t + dur + 1.5
+	v.stun_until = t + dur
+	a.cooldown_until = t + dur
+	# every Golden Finger this victim has already faced makes this one harder to block
+	var faced := int(v.get("ult_faced", 0))
+	var window := ult_block_window(int(room.settings.difficulty), faced)
+	v.ult_faced = faced + 1
 	room.ults.append({"a": a.id, "v": v.id, "start": t, "window": window, "answered": false, "missed": false})
-	_broadcast(room, {"t": "ult", "a": a.id, "v": v.id, "start": t, "dur": ULT_DURATION, "impact": ULT_IMPACT,
-		"pos": vpos, "yaw": vyaw, "gain": ULT_GAIN_PTS, "loss": ult_transaction(a.score, v.score)[2], "window": window})
+	_broadcast(room, {"t": "ult", "a": a.id, "v": v.id, "start": t, "dur": dur, "impact": ULT_IMPACT,
+		"pos": vpos, "yaw": vyaw, "gain": ULT_GAIN_PTS, "loss": ult_transaction(a.score, v.score)[2], "window": window,
+		"faced": faced, "scene": scene})
 
 
 ## The victim's answer to a Golden Finger: "pt" is when Block was pressed (server clock), or a negative
@@ -1403,6 +1445,26 @@ func _on_time_up(room: Room, t: float) -> void:
 	_end_match(room, "time")
 
 
+## Wild Card events: one at a time, never into double time or sudden death (it must end before them).
+func _tick_wild(room: Room, t: float) -> void:
+	if room.wild_kind != "":
+		if t >= room.wild_until or room.overtime:
+			room.wild_kind = ""
+			room.wild_next = t + _rng.randf_range(WILD_GAP[0], WILD_GAP[1])
+			_broadcast(room, {"t": "wild", "kind": "", "until": 0.0})
+		return
+	if not bool(room.settings.get("wild", true)) or room.overtime or room.wild_next <= 0.0 or t < room.wild_next:
+		return
+	if room.phase_end - t < DOUBLE_TIME_LAST + WILD_DURATION + 2.0:
+		room.wild_next = 0.0     # too close to the end: no more events this match
+		return
+	var kinds := WILD_KINDS.filter(func(k): return k != room.wild_last)
+	room.wild_kind = debug_wild if debug_wild in WILD_KINDS else kinds[_rng.randi() % kinds.size()]
+	room.wild_last = room.wild_kind
+	room.wild_until = t + WILD_DURATION
+	_broadcast(room, {"t": "wild", "kind": room.wild_kind, "until": room.wild_until})
+
+
 func _tick_playing(room: Room, t: float, dt: float) -> void:
 	room.last_activity = t
 	_tick_ults(room, t)
@@ -1411,6 +1473,7 @@ func _tick_playing(room: Room, t: float, dt: float) -> void:
 	if not room.double_time and not room.overtime and room.phase_end - t <= DOUBLE_TIME_LAST:
 		room.double_time = true
 		_broadcast(room, {"t": "double_time", "until": room.phase_end})
+	_tick_wild(room, t)
 	var rate := _pickup_rate(room)
 	for id in room.pickups.keys():
 		var pk: Dictionary = room.pickups[id]

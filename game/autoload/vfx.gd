@@ -177,3 +177,14 @@ func golden_impact(parent: Node, pos: Vector3) -> void:
 	_burst(parent, pos, "star", gold, 46, 1.1, Vector2(4.0, 9.0), 180.0, Vector3(0, -5, 0), Vector2(1.0, 2.2), _star)
 	_burst(parent, pos, "star", Color(1, 1, 0.85), 18, 0.6, Vector2(1.0, 3.0), 180.0, Vector3.ZERO, Vector2(1.6, 2.6), _star)
 	_burst(parent, pos, "dust", Color(1, 0.95, 0.8, 0.6), 12, 0.6, Vector2(1.0, 3.0), 180.0, Vector3.ZERO, Vector2(1.8, 3.0))
+
+
+## Golden Finger "lick" scene: a few glistening spit droplets flicked off the fingertip.
+func spit(parent: Node, pos: Vector3) -> void:
+	_burst(parent, pos, "spark", Color(0.75, 0.92, 1.0, 0.85), 6, 0.45, Vector2(0.6, 1.6), 70.0, Vector3(0, -7, 0), Vector2(0.2, 0.4), _star)
+
+
+## Golden Finger "finger gun" scene: the launched victim's smoky, sparkly rocket trail.
+func rocket_trail(parent: Node, pos: Vector3) -> void:
+	_burst(parent, pos, "dust", Color(0.95, 0.9, 0.8, 0.6), 3, 0.7, Vector2(0.2, 0.8), 40.0, Vector3(0, -0.5, 0), Vector2(0.8, 1.5))
+	_burst(parent, pos, "star", Color(1.0, 0.7, 0.25), 2, 0.4, Vector2(0.5, 1.6), 50.0, Vector3(0, -4, 0), Vector2(0.4, 0.8), _star)
