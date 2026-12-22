@@ -18,7 +18,8 @@ var _shot_i := 0
 var _shot_t := 0.0
 var _shot_from: Transform3D
 var _fade: ColorRect
-var _loading: Control
+var stage: TitleStage            # loader, opening screen and main menu
+var _stage_idle := 0.0
 var _toast: Label
 var _settings_layer: CanvasLayer
 var _capture_action := ""
@@ -51,11 +52,15 @@ func _ready() -> void:
 	Audio.play_music("menu")
 	await get_tree().process_frame
 	await get_tree().process_frame
+	stage.set_progress(0.05)
+	await get_tree().process_frame
 	level = Level.new()
 	level.name = "Level"
 	add_child(level)
 	level.build(true)
+	stage.set_progress(0.12)
 	await level.built
+	stage.set_progress(0.15)
 	Audio.play_ambience(true)
 	menu_cam = Camera3D.new()
 	menu_cam.far = 500
@@ -66,11 +71,18 @@ func _ready() -> void:
 	menu_cam.make_current()
 	_setup_preview()
 	apply_graphics()
-	var tw := create_tween()
-	tw.tween_property(_loading, "modulate:a", 0.0, 0.6)
-	tw.tween_callback(_loading.queue_free)
 	MENU_SHOTS = ["menu"] + level.camera_shots.keys().filter(func(k): return k != "menu")
-	show_screen("main")
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		await WarmUp.run([level, preview], func(p): stage.set_progress(0.15 + 0.85 * p))
+	await stage.finish_loading()
+	stage.start_pressed.connect(func(): show_screen("main"))
+	# the opening screen, unless the player (or a test) is already on the way to somewhere
+	var direct := Net.web_query().has("room") or Array(args).any(func(a): return a.begins_with("--autotest") or a.begins_with("--join="))
+	if direct:
+		stage.to_menu(true)
+		show_screen("main")
+	else:
+		show_screen("title")
 	# browser invite link: https://host/?room=ABCD (optionally &server=wss://...)
 	var q := Net.web_query()
 	if q.has("room"):
@@ -126,24 +138,9 @@ func _run_server(args: Array) -> void:
 # ================================================================ loading / backdrop
 
 func _build_loading() -> void:
-	_loading = ColorRect.new()
-	(_loading as ColorRect).color = UIKit.INK
-	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ui_layer.add_child(_loading)
-	var c := CenterContainer.new()
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_loading.add_child(c)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	c.add_child(v)
-	var l1 := UIKit.label("CHEEKY CHASE", 84, UIKit.PAPER, UIKit.spray(), HORIZONTAL_ALIGNMENT_CENTER)
-	v.add_child(l1)
-	var tips := ["Tip: pokes only count from behind.", "Tip: fill the Golden Finger meter, get close, press R.",
-		"Tip: hold V to guard your behind.", "Tip: a well-timed V blocks a Golden Finger.",
-		"Tip: the balconies loop all the way around the courtyard.", "Tip: dodge-rolls make you briefly untouchable.",
-		"Tip: a fake (RMB) baits nervous dodgers.", "Tip: an Ice Cube chills everyone near you.", "Tip: the last 30 seconds score double."]
-	var tl := UIKit.label("Opening the rec club   |   " + tips[randi() % tips.size()], 20, UIKit.PAPER_DIM, null, HORIZONTAL_ALIGNMENT_CENTER)
-	v.add_child(tl)
+	stage = TitleStage.new()
+	ui_layer.add_child(stage)
+	stage.set_progress(0.0)
 	_fade = ColorRect.new()
 	_fade.color = Color(0, 0, 0, 0)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -199,6 +196,9 @@ func preview_character(id: String) -> void:
 
 
 func _process(dt: float) -> void:
+	# the opening and the main menu cover the arena completely: stop drawing it behind them
+	_stage_idle = _stage_idle + dt if stage and stage.visible and current_screen in ["title", "main"] and match_node == null else 0.0
+	get_viewport().disable_3d = _stage_idle > 1.5
 	if menu_cam == null or match_node != null:
 		return
 	if current_screen == "character":
@@ -237,10 +237,16 @@ func show_screen(name: String) -> void:
 		screen_root = null
 	var prev := current_screen
 	current_screen = name
+	stage.visible = name in ["title", "main"]
+	if stage.visible:
+		ui_layer.move_child(stage, 0)
 	if name == "":
 		return
 	match name:
-		"main": screen_root = Screens.main_menu(self)
+		"title": stage.open()
+		"main":
+			stage.to_menu(prev != "title")
+			screen_root = stage.build_menu(self)
 		"online": screen_root = Screens.online(self)
 		"create": screen_root = Screens.create(self)
 		"join": screen_root = Screens.join(self)
@@ -285,6 +291,7 @@ func open_settings(in_match := false) -> void:
 	_settings_layer.add_child(Screens.settings(self, match_node != null))
 	if screen_root:
 		screen_root.visible = false
+	stage.visible = false
 	if hud:
 		hud.set_settings_open(true)
 
@@ -296,6 +303,7 @@ func close_settings() -> void:
 	Audio.ui("ui_close")
 	if screen_root:
 		screen_root.visible = true
+	stage.visible = match_node == null and current_screen in ["title", "main"]
 	if hud:
 		hud.set_settings_open(false)
 
@@ -354,8 +362,8 @@ func _connect(url: String, action: Dictionary) -> void:
 		toast("No server address. Enter one, or host on this PC.", UIKit.RED)
 		return
 	var full := Net.normalize_url(url)
-	if url != Net.default_server_url():
-		Settings.set_value("profile", "server_url", url)
+	# blank means the game's own server, so going back to that forgets a custom one
+	Settings.set_value("profile", "server_url", "" if url == Net.default_server_url() else url)
 	var err := Net.connect_url(full, Game.profile(), action)
 	if err != "":
 		toast(err, UIKit.RED)

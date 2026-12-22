@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cheeky Chase</title>
+<meta name="theme-color" content="#2A63B8">
+<link rel="preload" as="image" href="loader/benny_phone.webp">
+<link rel="preload" as="image" href="loader/hand.webp">
+<link rel="preload" as="font" type="font/ttf" href="loader/BarlowCondensed-Black.ttf" crossorigin>
+<!-- The loader is a live progress bar: the golden finger's reach is the share of the game that has
+     loaded. The stage (ground line, metre scale, where Benny stands, the title) is the same as in
+     game/ui/title_stage.gd, so the picture carries straight over into the game's opening screen. -->
+<style>
+@font-face { font-family: "Court"; src: url("loader/BarlowCondensed-Black.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "Note"; src: url("loader/Barlow-SemiBold.ttf") format("truetype"); font-display: swap; }
+:root { --court: #2A63B8; --key: #F0692A; --line: #F7F4EC; --ink: #17203A; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--court); touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#loader {
+	--m: min(27.5vh, 19vw);          /* one metre */
+	--ground: 78vh;
+	--benny: calc(50vw + 1.62 * var(--m));
+	--seat: calc(var(--benny) - 0.30 * var(--m));
+	--p: 0;
+	position: fixed; inset: 0; overflow: hidden; background: var(--court); color: var(--line);
+	transition: opacity .25s linear;
+}
+#loader.gone { opacity: 0; pointer-events: none; }
+#title {
+	position: absolute; left: 0; right: 0; top: calc(19vh - .5em); margin: 0; text-align: center; white-space: nowrap;
+	font: 900 min(17.8vw, 36vh)/1 "Court", Impact, "Arial Narrow", sans-serif; letter-spacing: -.012em;
+}
+#title span { display: inline-block; }
+#title .word { white-space: nowrap; }
+#title .word + .word { margin-left: .2em; }
+#ring { position: absolute; left: var(--benny); top: var(--ground); width: calc(3.6 * var(--m)); aspect-ratio: 1; transform: translate(-50%, -50%); border: calc(.05 * var(--m)) solid var(--line); border-radius: 50%; box-sizing: border-box; opacity: .28; }
+#floor { position: absolute; left: 0; right: 0; top: var(--ground); bottom: 0; background: var(--key); border-top: calc(.05 * var(--m)) solid var(--line); box-sizing: border-box; }
+.benny { position: absolute; left: var(--benny); top: calc(var(--ground) + .02 * var(--m)); transform-origin: 0 0; }
+.benny img { position: absolute; display: block; }
+#phone { width: calc(324 / 386 * var(--m)); left: calc(var(--ax-phone) / -386 * var(--m)); top: calc(var(--ay-phone) / -386 * var(--m)); }
+#hop { width: calc(392 / 386 * var(--m)); left: calc(var(--ax-hop) / -386 * var(--m)); top: calc(var(--ay-hop) / -386 * var(--m)); visibility: hidden; }
+#arm {
+	--h: calc(.42 * var(--m));
+	--reach: calc(var(--seat) * (.12 + .84 * var(--p)));
+	position: absolute; left: 0; top: calc(var(--ground) - .86 * var(--m) - .41 * var(--h)); height: var(--h); width: 100vw;
+	transform: translateX(calc(var(--reach) - 100vw)); transition: transform .35s cubic-bezier(.3, .8, .4, 1);
+}
+#arm #sleeve { position: absolute; left: 0; top: 0; height: 100%; width: calc(100vw - var(--h) * 348 / 143 + 1px); }
+#arm #hand { position: absolute; right: 0; top: 0; height: 100%; }
+#note { position: absolute; left: 4vw; right: 4vw; top: calc(var(--ground) + 5.5vh); display: flex; justify-content: space-between; gap: 3vw; color: var(--ink); }
+#note p { margin: 0; }
+#state { font: 900 clamp(22px, 5.2vh, 60px)/1 "Court", Impact, "Arial Narrow", sans-serif; }
+#hint { font: 600 clamp(15px, 2.3vh, 24px)/1.35 "Note", sans-serif; margin-top: .55em !important; max-width: 34em; }
+#pct { font: 900 clamp(44px, 12vh, 140px)/.8 "Court", Impact, "Arial Narrow", sans-serif; font-variant-numeric: tabular-nums; }
+#again { display: none; flex: none; align-self: flex-start; padding: .45em .9em .5em; border: 0; background: var(--ink); color: var(--line); font: 900 clamp(20px, 3vh, 30px)/1 "Court", Impact, "Arial Narrow", sans-serif; cursor: pointer; }
+#again:focus-visible { outline: 4px solid var(--line); outline-offset: 3px; }
+
+#loader.poke #arm { transform: translateX(calc(var(--seat) + .05 * var(--m) - 100vw)); transition: transform .09s cubic-bezier(.6, 0, 1, .6); }
+#loader.ouch #arm { transform: translateX(-110vw); transition: transform .5s cubic-bezier(.5, 0, .9, .5) .08s; }
+#loader.ouch #phone { visibility: hidden; }
+#loader.ouch #hop { visibility: visible; }
+#loader.ouch .benny { animation: jump .62s cubic-bezier(.2, .8, .5, 1); }
+@keyframes jump { 0%, 100% { translate: 0 0; } 42% { translate: calc(.12 * var(--m)) calc(-.34 * var(--m)); } }
+@media (prefers-reduced-motion: reduce) { #loader.ouch .benny { animation: none; } #arm { transition: none; } }
+@media (max-aspect-ratio: 1/1) {
+	#loader { --m: min(27.5vh, 34vw); --benny: 68vw; }
+	#title { top: 9vh; font-size: min(33vw, 22vh); line-height: .86; }
+	#title .word { display: block; }
+	#title .word + .word { margin-left: 0; }
+	#note { top: calc(var(--ground) + 3vh); }
+	#pct { font-size: 17vw; }
+}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">This browser can't show the game. Try the latest Chrome, Edge or Firefox.</canvas>
+<div id="loader" style="--ax-phone:172;--ay-phone:684;--ax-hop:190;--ay-hop:681">
+	<div id="ring"></div>
+	<h1 id="title" aria-label="Cheeky Chase"></h1>
+	<div id="floor"></div>
+	<div class="benny"><img id="phone" src="loader/benny_phone.webp" alt=""><img id="hop" src="loader/benny_hop.webp" alt=""></div>
+	<div id="arm" aria-hidden="true"><img id="sleeve" src="loader/sleeve.webp" alt=""><img id="hand" src="loader/hand.webp" alt=""></div>
+	<div id="note">
+		<div>
+			<p id="state" role="status">Loading</p>
+			<p id="hint"></p>
+			<noscript>Turn on JavaScript to play Cheeky Chase.</noscript>
+		</div>
+		<p id="pct" role="progressbar" aria-label="Game loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</p>
+		<button id="again" type="button">Reload</button>
+	</div>
+</div>
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+(function () {
+	const $ = (id) => document.getElementById(id);
+	const loader = $('loader');
+	const DOWNLOAD = 0.5;            // share of the bar for the download; getting the arena ready takes the rest
+	let shown = 0, done = false;
+
+	// "Cheeky" stands still with one e knocked up; "Chase" leans further with every letter
+	for (const word of ['Cheeky', 'Chase']) {
+		const w = $('title').appendChild(document.createElement('span'));
+		w.className = 'word';
+		[...word].forEach((ch, i) => {
+			const s = w.appendChild(document.createElement('span'));
+			s.textContent = ch;
+			if (word === 'Chase') s.style.transform = `skewX(${-3 * (i + 1)}deg)`;
+			else if (i === 3) s.style.transform = 'translateY(-.055em) rotate(-6deg)';
+		});
+	}
+
+	const tips = ['Pokes only count from behind.', 'Hold V to guard your behind.', 'A well-timed V blocks a Golden Finger.',
+		'Dodge-rolls make you briefly untouchable.', 'Right-click fakes a poke. Nervous players will dodge it.', 'The last 30 seconds score double.'];
+	const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+	$('hint').textContent = touch ? 'You need a keyboard and mouse to play, so open this page on a computer.' : tips[Math.floor(Math.random() * tips.length)];
+
+	function progress(p, label) {
+		if (done) return;
+		shown = Math.max(shown, Math.min(1, p));
+		loader.style.setProperty('--p', shown.toFixed(4));
+		const n = Math.floor(shown * 100);
+		$('pct').textContent = n + '%';
+		$('pct').setAttribute('aria-valuenow', n);
+		if (label && $('state').textContent !== label) $('state').textContent = label;
+	}
+	function fail(err) {
+		console.error(err);
+		done = true;
+		$('state').textContent = "The game couldn't start";
+		$('hint').textContent = (err && err.message ? err.message : String(err || '')).trim() + ' Reload the page, or try the latest Chrome, Edge or Firefox.';
+		$('pct').style.display = 'none';
+		$('again').style.display = 'inline-block';
+	}
+	$('again').onclick = () => location.reload();
+
+	// called by the game (main.gd)
+	let visited = false;
+	try { visited = !!localStorage.getItem('cheeky-arena-ready'); } catch (e) {}
+	window.cheekyProgress = (p) => {
+		if (!visited) $('hint').textContent = 'The first visit can take a minute while your browser gets the arena ready. After that it opens quickly.';
+		progress(DOWNLOAD + (1 - DOWNLOAD) * p, 'Opening the rec club');
+	};
+	window.cheekyReady = () => {
+		try { localStorage.setItem('cheeky-arena-ready', '1'); } catch (e) {}
+		progress(1, 'Opening the rec club');
+		done = true;
+		setTimeout(() => loader.classList.add('poke'), 120);
+		setTimeout(() => loader.classList.add('ouch'), 210);
+		setTimeout(() => loader.classList.add('gone'), 830);
+		setTimeout(() => loader.remove(), 1150);
+	};
+
+	if (typeof Engine === 'undefined') {
+		fail('Part of the game didn\'t download.');
+		return;
+	}
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length) {
+		fail('This browser is missing: ' + missing.join(', ') + '.');
+		return;
+	}
+	const mb = (n) => Math.round(n / 1048576);
+	new Engine(GODOT_CONFIG).startGame({
+		onProgress(current, total) {
+			if (total > 0) progress(DOWNLOAD * current / total, current < total ? `Loading, ${mb(current)} of ${mb(total)} MB` : 'Opening the rec club');
+		},
+	}).catch(fail);
+}());
+</script>
+</body>
+</html>

@@ -45,7 +45,7 @@ const MAX_WS_TOTAL = parseInt(cfg("MAX_WS_TOTAL", "600"), 10);
 
 const MIME = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".wasm": "application/wasm",
-  ".pck": "application/octet-stream", ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon",
+  ".pck": "application/octet-stream", ".png": "image/png", ".webp": "image/webp", ".ttf": "font/ttf", ".svg": "image/svg+xml", ".ico": "image/x-icon",
   ".json": "application/json", ".css": "text/css; charset=utf-8", ".txt": "text/plain; charset=utf-8",
 };
 const COMPRESSIBLE = new Set([".html", ".js", ".wasm", ".pck", ".json", ".css", ".svg", ".txt"]);

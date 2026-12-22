@@ -83,10 +83,12 @@ const REBINDABLE := ["move_forward", "move_back", "move_left", "move_right", "ju
 	"dodge", "poke", "block", "feint", "use_item", "ultimate", "interact", "emote_1", "emote_2", "emote_3", "emote_4", "scoreboard"]
 
 var _fps_label: Label
+var persist := true             # off in test runs, so they never touch the player's own settings
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	persist = not Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--autotest"))
 	load_settings()
 	# saves from before the v2 cast may still name a retired character
 	data.profile.character = CharacterDB.resolve(str(data.profile.get("character", "")))
@@ -114,6 +116,8 @@ func load_settings() -> void:
 
 
 func save_settings() -> void:
+	if not persist:
+		return
 	var cfg := ConfigFile.new()
 	for section in data.keys():
 		for key in data[section].keys():

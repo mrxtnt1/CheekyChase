@@ -28,18 +28,17 @@ Made with **Godot 4.7** (GDScript) and **Blender 5.1** (Python build scripts).
 | `tools/` | PowerShell/Python helpers for building and fetching assets |
 | `render.yaml` | Render.com blueprint for hosting the web build and game server together |
 
-Built programs (Windows, web, Linux server) are not stored here. Build them as shown below.
+Built programs (web, Linux server) are not stored here. Build them as shown below.
 
 ## Building
 
 1. Install Godot 4.7.2 and its export templates.
 2. Open `game/project.godot` in Godot once so it imports the assets.
 3. Export with the presets in `game/export_presets.cfg`:
-   - **Windows Desktop**: the desktop game
    - **Web**: the browser version (WebGL 2, no threads, so no special server headers needed)
    - **LinuxServer**: the headless room server
 
-   On Windows, `tools/build_all.ps1` does all three (it expects Godot under `_tools/godot/`).
+   On Windows, `tools/build_all.ps1` does both and adds the loading screen's pictures (it expects Godot under `_tools/godot/`).
 
 ## Playing online
 

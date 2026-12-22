@@ -1,8 +1,8 @@
-# Exports every Cheeky Chase build into ..\builds:
-#   builds\windows\CheekyChase.exe (+ .pck)        desktop game
+# Exports Cheeky Chase into ..\builds. The browser is the only supported way to play:
 #   builds\web\index.html (+ .wasm/.pck/.js)       browser game (WebGL 2, served by server\gateway.js)
 #   builds\server\cheeky_server.x86_64 (+ .pck)    Linux dedicated room server (for the Docker image)
-# Usage:  powershell -NoProfile -File tools\build_all.ps1 [-Only Windows|Web|Server]
+# Usage:  powershell -NoProfile -File tools\build_all.ps1 [-Only Web|Server]
+# The old desktop build is only made when asked for by name: -Only Windows
 param([string]$Only = "")
 
 $ErrorActionPreference = "Stop"
@@ -22,6 +22,7 @@ Write-Host "Importing assets..."
 
 foreach ($t in $targets) {
     if ($Only -and $Only -ne $t.Name) { continue }
+    if (-not $Only -and $t.Name -eq "Windows") { continue }
     $out = Join-Path $root $t.Out
     New-Item -ItemType Directory -Force (Split-Path -Parent $out) | Out-Null
     Write-Host "Exporting $($t.Name) -> $out"
@@ -29,6 +30,13 @@ foreach ($t in $targets) {
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $out)) {
         Write-Host $log
         throw "Export $($t.Name) failed"
+    }
+    if ($t.Name -eq "Web") {
+        # pictures and fonts of the web loader (game\web\shell.html), shared with the in-game art
+        $loader = Join-Path (Split-Path -Parent $out) "loader"
+        New-Item -ItemType Directory -Force $loader | Out-Null
+        foreach ($f in "benny_phone", "benny_hop", "hand", "sleeve") { Copy-Item (Join-Path $game "assets\ui\$f.webp") $loader -Force }
+        foreach ($f in "BarlowCondensed-Black", "Barlow-SemiBold") { Copy-Item (Join-Path $game "assets\fonts\$f.ttf") $loader -Force }
     }
     $errors = ($log -split "`n") | Where-Object { $_ -match "^(ERROR|SCRIPT ERROR)" }
     if ($errors) { $errors | ForEach-Object { Write-Warning $_ } }

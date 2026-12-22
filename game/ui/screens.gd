@@ -18,7 +18,7 @@ static func _frame(title_text: String, subtitle := "") -> Array:
 	col.offset_bottom = -50
 	col.add_theme_constant_override("separation", 12)
 	root.add_child(col)
-	var t := UIKit.title(title_text, 50)
+	var t := UIKit.label(title_text, 84, UIKit.PAPER, UIKit.font("BarlowCondensed-Black"))
 	col.add_child(t)
 	if subtitle != "":
 		col.add_child(UIKit.label(subtitle, 19, UIKit.PAPER_DIM))
@@ -28,18 +28,26 @@ static func _frame(title_text: String, subtitle := "") -> Array:
 
 static func _side_shade() -> TextureRect:
 	var gr := Gradient.new()
-	gr.set_color(0, Color(0.05, 0.05, 0.07, 0.88))
-	gr.set_color(1, Color(0.05, 0.05, 0.07, 0.0))
+	gr.set_color(0, Color(TitleStage.INK, 0.92))
+	gr.set_color(1, Color(TitleStage.INK, 0.0))
 	var gt := GradientTexture2D.new()
 	gt.gradient = gr
-	gt.fill_from = Vector2(0.25, 0)
-	gt.fill_to = Vector2(0.62, 0)
+	gt.fill_from = Vector2(0.4, 0)
+	gt.fill_to = Vector2(0.72, 0)
 	var tr := TextureRect.new()
 	tr.texture = gt
 	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tr.stretch_mode = TextureRect.STRETCH_SCALE
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return tr
+
+
+## Keeps a button at its own width in a column.
+static func _left(b: Button) -> Button:
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.add_theme_font_override("font", UIKit.font("BarlowCondensed-Black"))
+	b.add_theme_font_size_override("font_size", 32)
+	return b
 
 
 static func _row(label_text: String, control: Control, label_w := 220) -> HBoxContainer:
@@ -103,64 +111,6 @@ static func line(text: String, placeholder: String, max_len := 64) -> LineEdit:
 	return e
 
 
-# ================================================================ main menu
-
-static func main_menu(main) -> Control:
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(_side_shade())
-	var col := VBoxContainer.new()
-	col.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	col.offset_left = 96
-	col.offset_right = 700
-	col.offset_top = 0
-	col.offset_bottom = 0
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 10)
-	root.add_child(col)
-	var logo := VBoxContainer.new()
-	logo.add_theme_constant_override("separation", -26)
-	var l1 := UIKit.label("CHEEKY", 104, UIKit.PAPER, UIKit.spray())
-	var l2 := UIKit.label("CHASE", 104, UIKit.TANGERINE, UIKit.spray())
-	for l in [l1, l2]:
-		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
-		l.add_theme_constant_override("shadow_offset_x", 5)
-		l.add_theme_constant_override("shadow_offset_y", 6)
-		logo.add_child(l)
-	logo.rotation = deg_to_rad(-3.0)
-	col.add_child(logo)
-	col.add_child(UIKit.label("Five grown-ups. One old campus rec club. Zero dignity.", 21, UIKit.PAPER_DIM, UIKit.marker()))
-	col.add_child(UIKit.spacer(18))
-	var btns := VBoxContainer.new()
-	btns.add_theme_constant_override("separation", 8)
-	btns.custom_minimum_size.x = 360
-	btns.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var play := UIKit.accent_button("PLAY ONLINE", func(): main.show_screen("online"), UIKit.TANGERINE, 360)
-	btns.add_child(play)
-	btns.add_child(UIKit.accent_button("CREATE PRIVATE ROOM", func(): main.show_screen("create"), UIKit.TEAL, 360))
-	btns.add_child(UIKit.button("JOIN ROOM", func(): main.show_screen("join"), 360))
-	btns.add_child(UIKit.button("TRAINING", func(): main.show_screen("training"), 360))
-	btns.add_child(UIKit.button("CUSTOMIZE", func(): main.show_screen("character"), 360))
-	btns.add_child(UIKit.button("SETTINGS", func(): main.open_settings(), 360))
-	btns.add_child(UIKit.button("HOW TO PLAY", func(): main.show_screen("howto"), 360))
-	btns.add_child(UIKit.button("CREDITS", func(): main.show_screen("credits"), 360))
-	if not OS.has_feature("web"):
-		btns.add_child(UIKit.button("QUIT", func(): main.get_tree().quit(), 360))
-	col.add_child(btns)
-	for i in btns.get_child_count():
-		UIKit.pop_in(btns.get_child(i), 0.04 * i)
-	play.grab_focus.call_deferred()
-	var ver := UIKit.label("v%s  |  Playing as %s  |  adults-only cartoon comedy" % [ProjectSettings.get_setting("application/config/version", "2.0"),
-		Settings.player_name()], 15, Color(UIKit.PAPER, 0.45))
-	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	ver.offset_left = 96
-	ver.offset_top = -40
-	ver.offset_bottom = -14
-	ver.offset_right = 900
-	root.add_child(ver)
-	return root
-
-
 static func _name_row(col: VBoxContainer) -> LineEdit:
 	var name_e := line(Settings.player_name(), "Your nickname", 16)
 	name_e.text_changed.connect(func(t): Settings.set_value("profile", "name", t.strip_edges()))
@@ -179,21 +129,21 @@ static func _server_row(main, col: VBoxContainer) -> LineEdit:
 # ================================================================ online / create / join / training
 
 static func online(main) -> Control:
-	var f := _frame("PLAY ONLINE", "Jump into an open public room on the server (up to 5 players). Empty seats are filled with bots by the host.")
+	var f := _frame("Play online", "Jump into an open public room on the server (up to 5 players). Empty seats are filled with bots by the host.")
 	var col: VBoxContainer = f[1]
 	_name_row(col)
 	var srv := _server_row(main, col)
 	col.add_child(UIKit.spacer(8))
-	var go := UIKit.accent_button("FIND A MATCH", func(): main.play_online(srv.text.strip_edges()), UIKit.TANGERINE, 320)
-	col.add_child(go)
+	var go := UIKit.accent_button("Find a match", func(): main.play_online(srv.text.strip_edges()), UIKit.TANGERINE, 320)
+	col.add_child(_left(go))
 	go.grab_focus.call_deferred()
 	col.add_child(UIKit.label("Want to play with friends only? Use Create Private Room and send them the invite link.", 16, UIKit.PAPER_DIM))
-	col.add_child(UIKit.button("BACK", func(): main.show_screen("main"), 200))
+	col.add_child(_left(UIKit.button("Back", func(): main.show_screen("main"), 200)))
 	return f[0]
 
 
 static func create(main) -> Control:
-	var f := _frame("CREATE PRIVATE ROOM", "You become the host. Share the invite link or 4-letter code with up to 4 friends.")
+	var f := _frame("Create private room", "You become the host. Share the invite link or 4-letter code with up to 4 friends.")
 	var col: VBoxContainer = f[1]
 	_name_row(col)
 	var s := {"mode": "brawl", "duration": 180, "bots": 0, "difficulty": 1, "powerups": 2, "max": 5, "wild": true}
@@ -203,21 +153,21 @@ static func create(main) -> Control:
 	var btns := HBoxContainer.new()
 	btns.add_theme_constant_override("separation", 12)
 	col.add_child(btns)
-	var on := UIKit.accent_button("CREATE ON SERVER", func(): main.create_room(srv.text.strip_edges(), s), UIKit.TANGERINE, 300)
+	var on := UIKit.accent_button("Create on server", func(): main.create_room(srv.text.strip_edges(), s), UIKit.TANGERINE, 300)
 	btns.add_child(on)
 	if not OS.has_feature("web"):
 		var port_e := line(str(Settings.data.profile.last_port), "7350", 5)
 		port_e.custom_minimum_size.x = 90
-		btns.add_child(UIKit.button("HOST ON THIS PC", func(): main.host_lan(int(port_e.text), s), 260))
+		btns.add_child(UIKit.button("Host on this PC", func(): main.host_lan(int(port_e.text), s), 260))
 		btns.add_child(port_e)
 		col.add_child(UIKit.label("Host on this PC: friends on your network (or through a port-forward / VPN) join with your invite link. Browsers can only join rooms on a server.", 15, UIKit.PAPER_DIM))
 	on.grab_focus.call_deferred()
-	col.add_child(UIKit.button("BACK", func(): main.show_screen("main"), 200))
+	col.add_child(_left(UIKit.button("Back", func(): main.show_screen("main"), 200)))
 	return f[0]
 
 
 static func join(main) -> Control:
-	var f := _frame("JOIN ROOM", "Paste an invite link, or type the 4-letter room code.")
+	var f := _frame("Join room", "Paste an invite link, or type the 4-letter room code.")
 	var col: VBoxContainer = f[1]
 	_name_row(col)
 	var invite_e := line(str(main.get_meta("pending_code", "")), "ABCD  or  https://...?room=ABCD  or  cheeky://join/...", 200)
@@ -229,28 +179,28 @@ static func join(main) -> Control:
 			srv.text = str(inv.url))
 	if main.has_meta("pending_server"):
 		srv.text = str(main.get_meta("pending_server"))
-	var go := UIKit.accent_button("JOIN", func():
+	var go := UIKit.accent_button("Join", func():
 		var inv := Net.parse_invite(invite_e.text)
 		if not inv.has("code"):
 			main.toast("That doesn't look like a room code or invite link.", UIKit.RED)
 			return
 		main.join_room(str(inv.get("url", srv.text.strip_edges())), str(inv.code)), UIKit.TANGERINE, 260)
-	col.add_child(go)
+	col.add_child(_left(go))
 	go.grab_focus.call_deferred()
-	col.add_child(UIKit.button("BACK", func(): main.show_screen("main"), 200))
+	col.add_child(_left(UIKit.button("Back", func(): main.show_screen("main"), 200)))
 	return f[0]
 
 
 static func training(main) -> Control:
-	var f := _frame("TRAINING", "Offline match against bots - learn the poke, the dodge and the Golden Finger. Nothing goes online.")
+	var f := _frame("Training", "Offline match against bots - learn the poke, the dodge and the Golden Finger. Nothing goes online.")
 	var col: VBoxContainer = f[1]
 	var s := {"mode": "brawl", "duration": 180, "bots": 3, "difficulty": 1, "powerups": 2, "max": 5, "wild": true}
 	_room_settings_ui(col, s, true)
-	var go := UIKit.accent_button("START TRAINING", func(): main.start_practice(s), UIKit.TANGERINE, 300)
+	var go := UIKit.accent_button("Start training", func(): main.start_practice(s), UIKit.TANGERINE, 300)
 	col.add_child(UIKit.spacer(6))
-	col.add_child(go)
+	col.add_child(_left(go))
 	go.grab_focus.call_deferred()
-	col.add_child(UIKit.button("BACK", func(): main.show_screen("main"), 200))
+	col.add_child(_left(UIKit.button("Back", func(): main.show_screen("main"), 200)))
 	return f[0]
 
 
@@ -300,15 +250,15 @@ static func _room_settings_ui(parent: VBoxContainer, s: Dictionary, training := 
 # ================================================================ lobby
 
 static func lobby(main) -> Control:
-	var f := _frame("LOBBY")
+	var f := _frame("Lobby")
 	var root: Control = f[0]
 	var col: VBoxContainer = f[1]
 	var code := str(Game.room.get("code", "----"))
 	var code_row := HBoxContainer.new()
 	code_row.add_theme_constant_override("separation", 14)
-	code_row.add_child(UIKit.label("ROOM CODE", 22, UIKit.PAPER_DIM, UIKit.font("BarlowCondensed-ExtraBold")))
+	code_row.add_child(UIKit.label("Room code", 22, UIKit.PAPER_DIM, UIKit.font("BarlowCondensed-ExtraBold")))
 	code_row.add_child(UIKit.label(code, 48, UIKit.TANGERINE, UIKit.display()))
-	code_row.add_child(UIKit.button("COPY CODE", func():
+	code_row.add_child(UIKit.button("Copy code", func():
 		DisplayServer.clipboard_set(code)
 		main.toast("Room code %s copied!" % code)))
 	col.add_child(code_row)
@@ -322,7 +272,7 @@ static func lobby(main) -> Control:
 		link_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		link_l.clip_text = true
 		inv.add_child(link_l)
-		inv.add_child(UIKit.accent_button("COPY INVITE LINK", func():
+		inv.add_child(UIKit.accent_button("Copy invite link", func():
 			DisplayServer.clipboard_set(link)
 			main.toast("Invite link copied - send it to your friends!"), UIKit.TEAL))
 		col.add_child(inv)
@@ -337,13 +287,13 @@ static func lobby(main) -> Control:
 	var btns := HBoxContainer.new()
 	btns.add_theme_constant_override("separation", 10)
 	col.add_child(btns)
-	var ready_b := UIKit.accent_button("READY", func():
+	var ready_b := UIKit.accent_button("Ready", func():
 		var me: Dictionary = Game.players.get(Game.my_id, {})
 		Net.send({"t": "ready", "v": not bool(me.get("ready", false))}), UIKit.TEAL, 220)
-	var start_b := UIKit.accent_button("START MATCH", func(): Net.send({"t": "start"}), UIKit.TANGERINE, 260)
+	var start_b := UIKit.accent_button("Start match", func(): Net.send({"t": "start"}), UIKit.TANGERINE, 260)
 	btns.add_child(start_b)
 	btns.add_child(ready_b)
-	btns.add_child(UIKit.button("LEAVE", func(): main.leave_to_menu(), 160))
+	btns.add_child(UIKit.button("Leave", func(): main.leave_to_menu(), 160))
 	var last_settings := [""]
 	var refresh := func():
 		if not is_instance_valid(list):
@@ -381,7 +331,7 @@ static func lobby(main) -> Control:
 			h.add_child(UIKit.label(tag, 18, tc, UIKit.font("BarlowCondensed-ExtraBold")))
 			if host and not me and not p.bot:
 				var pid := int(p.id)
-				h.add_child(UIKit.button("KICK", func(): Net.send({"t": "kick", "id": pid})))
+				h.add_child(UIKit.button("Kick", func(): Net.send({"t": "kick", "id": pid})))
 			list.add_child(row)
 		var n_players: int = Game.room.get("players", []).size()
 		for i in range(n_players, int(s.get("max", 5))):
@@ -394,12 +344,12 @@ static func lobby(main) -> Control:
 				c.queue_free()
 			if host:
 				var hs: Dictionary = s.duplicate()
-				settings_box.add_child(UIKit.label("ROOM SETTINGS (host)", 17, UIKit.TANGERINE, UIKit.font("BarlowCondensed-ExtraBold")))
+				settings_box.add_child(UIKit.label("Room settings (host)", 17, UIKit.TANGERINE, UIKit.font("BarlowCondensed-ExtraBold")))
 				_room_settings_ui(settings_box, hs, false, func(): Net.send({"t": "settings", "settings": hs}))
 		start_b.visible = host
 		ready_b.visible = not host
 		var me2: Dictionary = Game.players.get(Game.my_id, {})
-		ready_b.text = "UNREADY" if me2.get("ready", false) else "READY"
+		ready_b.text = "Not ready" if me2.get("ready", false) else "Ready"
 	refresh.call()
 	Game.room_updated.connect(refresh)
 	root.tree_exiting.connect(func():
@@ -411,7 +361,7 @@ static func lobby(main) -> Control:
 # ================================================================ character
 
 static func character(main) -> Control:
-	var f := _frame("CHARACTER", "All characters are adults. Pick one and dress them up.")
+	var f := _frame("Customize", "All characters are adults. Pick one and dress them up.")
 	var root: Control = f[0]
 	var col: VBoxContainer = f[1]
 	var cur := [str(Settings.data.profile.character)]
@@ -463,13 +413,13 @@ static func character(main) -> Control:
 	main.set_meta("char_rebuild", rebuild)
 	rebuild.call()
 	var bh := HBoxContainer.new()
-	bh.add_child(UIKit.button("RESET COLOURS", func():
+	bh.add_child(UIKit.button("Reset colours", func():
 		var all: Dictionary = Settings.data.profile.colors
 		all.erase(cur[0])
 		Settings.set_value("profile", "colors", all)
 		main.preview_character(cur[0])
 		main.show_screen("character"), 240))
-	bh.add_child(UIKit.accent_button("DONE", func(): main.show_screen("main"), UIKit.TANGERINE, 180))
+	bh.add_child(UIKit.accent_button("Done", func(): main.show_screen("main"), UIKit.TANGERINE, 180))
 	col.add_child(bh)
 	return root
 
@@ -499,7 +449,7 @@ static func settings(main, in_match := false) -> Control:
 	col.offset_top = 60
 	col.offset_bottom = -40
 	root.add_child(col)
-	col.add_child(UIKit.title("SETTINGS", 46))
+	col.add_child(UIKit.label("Settings", 76, UIKit.PAPER, UIKit.font("BarlowCondensed-Black")))
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(tabs)
@@ -577,7 +527,7 @@ static func settings(main, in_match := false) -> Control:
 	cv.add_child(check("Camera shake", c.camera_shake, func(v): Settings.set_value("controls", "camera_shake", v)))
 	cv.add_child(check("Camera motion sway", c.head_bob, func(v): Settings.set_value("controls", "head_bob", v)))
 	cv.add_child(UIKit.spacer(6))
-	cv.add_child(UIKit.label("KEY BINDINGS  (click, then press a key or mouse button)", 18, UIKit.TANGERINE, UIKit.font("BarlowCondensed-ExtraBold")))
+	cv.add_child(UIKit.label("Key bindings (click one, then press a key or mouse button)", 18, UIKit.TANGERINE, UIKit.font("BarlowCondensed-ExtraBold")))
 	for action in Settings.REBINDABLE:
 		var b := Button.new()
 		b.text = Settings.binding_text(action)
@@ -588,18 +538,18 @@ static func settings(main, in_match := false) -> Control:
 			b.text = "press a key..."
 			main.capture_binding(act, b))
 		cv.add_child(_row(act.capitalize().replace("Use Item", "Use item"), b))
-	cv.add_child(UIKit.button("RESET BINDINGS", func():
+	cv.add_child(UIKit.button("Reset bindings", func():
 		Settings.reset_bindings()
 		main.open_settings(in_match), 260))
 	tabs.add_child(cs)
-	col.add_child(UIKit.accent_button("BACK", func(): main.close_settings(), UIKit.TANGERINE, 200))
+	col.add_child(_left(UIKit.accent_button("Back", func(): main.close_settings(), UIKit.TANGERINE, 200)))
 	return root
 
 
 # ================================================================ how to play / credits
 
 static func howto(main) -> Control:
-	var f := _frame("HOW TO PLAY")
+	var f := _frame("How to play")
 	var col: VBoxContainer = f[1]
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -609,7 +559,8 @@ static func howto(main) -> Control:
 	txt.fit_content = true
 	txt.scroll_active = false
 	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	txt.add_theme_font_size_override("normal_font_size", 19)
+	txt.add_theme_font_size_override("normal_font_size", 22)
+	txt.add_theme_font_size_override("bold_font_size", 22)
 	txt.add_theme_font_override("bold_font", UIKit.font("Barlow-Bold"))
 	var k := func(a: String) -> String: return "[color=#ffb43c]%s[/color]" % Settings.binding_text(a)
 	txt.text = """[b]Goal:[/b] sneak up behind the other grown-ups and give them a cartoon finger-poke on the seat of their (fully clothed) trousers. Most points when the timer runs out wins.
@@ -638,12 +589,12 @@ Each Golden Finger you have already faced this match makes the next one [b]harde
 		k.call("sprint"), k.call("crouch"), k.call("jump"), k.call("ultimate"), k.call("ultimate"), k.call("block"), k.call("use_item")]
 	sc.add_child(txt)
 	col.add_child(sc)
-	col.add_child(UIKit.button("BACK", func(): main.show_screen("main"), 200))
+	col.add_child(_left(UIKit.button("Back", func(): main.show_screen("main"), 200)))
 	return f[0]
 
 
 static func credits(main) -> Control:
-	var f := _frame("CREDITS")
+	var f := _frame("Credits")
 	var col: VBoxContainer = f[1]
 	var sc := ScrollContainer.new()
 	sc.custom_minimum_size.y = 640
@@ -651,7 +602,7 @@ static func credits(main) -> Control:
 	txt.bbcode_enabled = true
 	txt.fit_content = true
 	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	txt.add_theme_font_size_override("normal_font_size", 17)
+	txt.add_theme_font_size_override("normal_font_size", 20)
 	var body := "Game design, code, level, characters and synthesized sound effects made for this project.\n\nThird-party assets, all under free licences:\n\n"
 	var f2 := FileAccess.open("res://CREDITS.txt", FileAccess.READ)
 	if f2:
@@ -659,5 +610,5 @@ static func credits(main) -> Control:
 	txt.text = body
 	sc.add_child(txt)
 	col.add_child(sc)
-	col.add_child(UIKit.button("BACK", func(): main.show_screen("main"), 200))
+	col.add_child(_left(UIKit.button("Back", func(): main.show_screen("main"), 200)))
 	return f[0]
