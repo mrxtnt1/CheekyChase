@@ -170,6 +170,10 @@ func _on_message(msg: Dictionary) -> void:
 				players[v]["score"] = msg.vscore
 				players[v]["tagged"] = int(players[v].get("tagged", 0)) + 1
 			event.emit(msg)
+		"swell":
+			if players.has(int(msg.id)):
+				players[int(msg.id)]["swell"] = msg.by
+			event.emit(msg)
 		"golden_point":
 			if players.has(int(msg.id)):
 				players[int(msg.id)]["score"] = msg.score
@@ -218,6 +222,11 @@ func sorted_players() -> Array:
 	var arr := players.values()
 	arr.sort_custom(func(a, b): return int(a.score) > int(b.score) or (int(a.score) == int(b.score) and int(a.get("tags", 0)) > int(b.get("tags", 0))))
 	return arr
+
+
+## Who caused this player's swelling (one entry per size), oldest first.
+func swell_by(id: int) -> Array:
+	return players.get(id, {}).get("swell", [])
 
 
 func my_meter() -> int:

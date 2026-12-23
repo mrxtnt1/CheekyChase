@@ -302,6 +302,8 @@ func _process(_dt: float) -> void:
 	for p in players.values():
 		if p.visual and p.visual.head_scaler:
 			p.visual.head_scaler.target = hs
+		if p.visual:
+			p.visual.swell_target = float(Game.swell_by(p.id).size()) / RoomServer.SWELL_MAX
 
 
 func _physics_process(_dt: float) -> void:
@@ -356,6 +358,8 @@ func _on_event(msg: Dictionary) -> void:
 			_on_ult_result("blocked", msg)
 		"ult_cancel":
 			_on_ult_result("cancel", msg)
+		"swell":
+			_on_swell(msg)
 		"guarded":
 			var ga := _player(msg.a)
 			var gv := _player(msg.v)
@@ -598,6 +602,35 @@ func _on_tagged(msg: Dictionary) -> void:
 		var extra := "  (%d in a row!)" % streak if streak >= 3 else ""
 		hud.feed("%s poked %s  +%d%s" % [a.display_name, v.display_name, pts, extra])
 		hud.refresh_scores()
+
+
+## A seat grew one size (a Golden Finger landed) or shrank (its owner got revenge).
+func _on_swell(msg: Dictionary) -> void:
+	var p := _player(msg.id)
+	if p == null:
+		return
+	var n: int = msg.by.size()
+	var other := Game.player_name(int(msg.other))
+	var seat := p.visual.rear_zone_center()
+	if msg.why == "hit":
+		Audio.play_at("slide_whistle_up", seat, -3.0, 1.15 - 0.12 * n, 0.02)
+		Audio.play_at("boing", seat, -6.0, 1.2 - 0.12 * n)
+	else:
+		Audio.play_at("slide_whistle_down", seat, -3.0, 1.0, 0.04)
+		Vfx.impact(self, seat, Color(0.75, 0.95, 1.0))
+	if hud == null:
+		return
+	if msg.why == "revenge":
+		hud.feed("%s got revenge on %s and shrank %s" % [p.display_name, other, "back to normal" if n == 0 else "a size"])
+	elif msg.why == "hit" and n == RoomServer.SWELL_MAX:
+		hud.feed("%s's behind has reached maximum size!" % p.display_name)
+	if _is_local(p):
+		if msg.why == "hit":
+			hud.popup("YOUR BEHIND IS HUGE!" if n == RoomServer.SWELL_MAX else "YOUR BEHIND IS SWELLING!", Color(1, 0.6, 0.35), 1.6)
+		elif n == 0:
+			hud.popup("REVENGE! Back to normal size!", Color(0.6, 1.0, 0.7), 1.4)
+		else:
+			hud.popup("REVENGE! One size smaller!", Color(0.6, 1.0, 0.7), 1.4)
 
 
 func _on_ult(msg: Dictionary) -> void:

@@ -48,6 +48,12 @@ var _shoe_mats: Array[ShaderMaterial] = []
 var _phys_bones: Array[PhysicalBone3D] = []
 var _ragdoll_tween: Tween
 var _blink_time := 0.0
+## 0..1: how far the seat of the pants is puffed up (a blend shape in the model, see tools/add_swell_shape.py)
+var swell_target := 0.0
+var _swell := 0.0
+var _swell_speed := 0.0
+var _swell_shape := -1
+var _swell_last_y := 0.0
 
 
 static func get_library() -> AnimationLibrary:
@@ -72,6 +78,7 @@ func build(id: String, colors: Dictionary, with_ragdoll := true) -> void:
 	skeleton = model.find_child("Skeleton3D", true, false)
 	mesh = model.find_child("Character", true, false)
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_swell_shape = mesh.find_blend_shape_by_name("swell")
 	_setup_materials(colors)
 	anim = AnimationPlayer.new()
 	anim.name = "AnimationPlayer"
@@ -375,6 +382,22 @@ func hand_overlaps(radius_override := 0.0) -> Array:
 	for h in get_world_3d().direct_space_state.intersect_shape(q, 8):
 		out.append(h.collider)
 	return out
+
+
+## The balloon is on a loose spring: it overshoots when it grows, and wobbles on every step and landing.
+func _process(dt: float) -> void:
+	if _swell_shape < 0 or (swell_target == 0.0 and _swell == 0.0):
+		return
+	dt = minf(dt, 0.05)
+	var y := bone_global_position("pelvis").y
+	var bump := clampf((y - _swell_last_y) / maxf(dt, 0.001), -4.0, 4.0)
+	_swell_last_y = y
+	_swell_speed += ((swell_target - _swell) * 190.0 - _swell_speed * 9.0 - bump * 2.2 * swell_target) * dt
+	_swell += _swell_speed * dt
+	if swell_target == 0.0 and absf(_swell) < 0.004 and absf(_swell_speed) < 0.05:
+		_swell = 0.0
+		_swell_speed = 0.0
+	mesh.set_blend_shape_value(_swell_shape, clampf(_swell, 0.0, 1.3))
 
 
 func _physics_process(_dt: float) -> void:

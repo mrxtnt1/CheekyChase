@@ -70,6 +70,8 @@ const ULT_SCENE_DURATION := [3.0, 3.6]
 static var debug_scene := -1
 ## Test hook only (tests/autoplay.gd --wild=KIND): force the Wild Card kind and start it within seconds.
 static var debug_wild := ""
+## Tests: people start the match this many sizes swollen, thanks to the first two bots.
+static var debug_swell := 0
 const ULT_IMPACT := 1.9            # seconds into the cinematic where the poke lands
 ## The victim can block the Golden Finger by pressing Block inside a short window just before the
 ## impact (by difficulty). One try only: pressing too early uses it up.
@@ -78,6 +80,9 @@ const ULT_BLOCK_WINDOW := [0.40, 0.30, 0.22]
 ## (window = start * decay^faced, never below the floor). Harder rooms shrink it faster.
 const ULT_BLOCK_DECAY := [0.88, 0.80, 0.72]
 const ULT_BLOCK_FLOOR := [0.15, 0.10, 0.07]
+## Every Golden Finger that lands puffs the victim's seat up one size. It never goes down by itself:
+## only revenge on whoever did it helps (a poke takes one size off, a Golden Finger all of theirs).
+const SWELL_MAX := 4
 const ULT_BLOCK_LATE := 0.04       # grace after the impact moment
 const ULT_RESOLVE_GRACE := 0.3     # if the victim's client never answers, the hit lands this long after impact
 const ULT_BLOCK_LOCK := 0.9        # how long both stay locked after a block
@@ -479,7 +484,7 @@ func _new_player(id: int, pid: int, name: String, ch: String, colors: Dictionary
 		"id": id, "pid": pid, "name": name, "char": ch, "colors": colors, "outfit": {}, "bot": bot, "ready": bot, "order": order,
 		"token": "", "away": false, "away_t": 0.0,
 		"score": 0, "tags": 0, "tagged": 0, "best_combo": 0, "combo": 0, "streak": 0, "last_tag": -99.0, "last_tagger": -1,
-		"dodges": 0, "ults": 0, "blocks": 0, "ult_faced": 0, "guarding": false, "guard_since": 0.0, "items_used": 0, "meter": 0.0, "ult_until": 0.0, "ult_ready_sent": false,
+		"dodges": 0, "ults": 0, "blocks": 0, "ult_faced": 0, "swell": [], "guarding": false, "guard_since": 0.0, "items_used": 0, "meter": 0.0, "ult_until": 0.0, "ult_ready_sent": false,
 		"invuln_until": 0.0, "stun_until": 0.0, "cooldown_until": 0.0, "item": "", "power": {},
 		"pos": Vector3.ZERO, "yaw": 0.0, "vel": Vector3.ZERO, "flags": 0, "anim": 0, "seq": 0, "act": 0,
 		"history": [], "last_state": 0.0, "violations": 0, "spawn": 0, "golden_time": 0.0, "styles": 0,
@@ -503,6 +508,7 @@ func _sync_bots(room: Room) -> void:
 		var b: Dictionary = bots.pop_back()
 		room.players.erase(b.id)
 		_broadcast(room, {"t": "left", "id": b.id, "reason": "removed", "name": b.name})
+		_swell_forget(room, b.id)
 	var used := room.players.values().map(func(b): return str(b.name))
 	while bots.size() < want:
 		var name := ""
@@ -532,6 +538,7 @@ func _remove_player(room: Room, id: int, reason: String) -> void:
 		peers[ppid].room = ""
 		peers[ppid].id = -1
 	_broadcast(room, {"t": "left", "id": id, "reason": reason, "name": pname})
+	_swell_forget(room, id)
 	if room.golden_holder == id:
 		room.golden_holder = -1
 		_assign_golden(room)
@@ -652,7 +659,7 @@ func room_info(room: Room) -> Dictionary:
 			ping = int(float(peers[p.pid].rtt) * 1000.0)
 		ps.append({"id": p.id, "pid": p.pid, "name": p.name, "char": p.char, "colors": p.colors, "outfit": p.outfit, "bot": p.bot,
 			"ready": p.ready, "score": p.score, "tags": p.tags, "tagged": p.tagged, "order": p.order, "away": p.away,
-			"ping": ping, "meter": int(p.meter)})
+			"ping": ping, "meter": int(p.meter), "swell": p.swell.duplicate()})
 	ps.sort_custom(func(a, b): return a.order < b.order)
 	var host_id := -1
 	for p in room.players.values():
@@ -706,6 +713,7 @@ func _start_match(room: Room) -> void:
 	for p in room.players.values():
 		for k in ["score", "tags", "tagged", "combo", "best_combo", "styles", "streak", "dodges", "ults", "blocks", "items_used", "ult_faced"]:
 			p[k] = 0
+		p.swell = []
 		p.guarding = false
 		p.meter = 0.0
 		p.ult_until = 0.0
@@ -721,6 +729,11 @@ func _start_match(room: Room) -> void:
 		p.last_state = 0.0
 		p.spawn = spawns[i % spawns.size()]
 		i += 1
+	if debug_swell > 0:
+		var bots: Array = room.players.values().filter(func(q): return q.bot).map(func(q): return q.id)
+		for p in room.players.values():
+			for n in (mini(debug_swell, SWELL_MAX) if not p.bot and not bots.is_empty() else 0):
+				p.swell.append(bots[n % mini(2, bots.size())])
 	_broadcast(room, _match_start_msg(room))
 	_broadcast_room(room)
 
@@ -1094,6 +1107,7 @@ func _score_tag(room: Room, a: Dictionary, v: Dictionary, dir: Vector3, t: float
 	_add_meter(room, v, ULT_GAIN.tagged)
 	_broadcast(room, {"t": "tagged", "a": a.id, "v": v.id, "pts": total, "mult": mult, "styles": styles, "combo": a.combo,
 		"streak": a.streak, "dir": dir, "big": big, "score": a.score, "vscore": v.score, "tags": a.tags})
+	_swell_revenge(room, a, v.id, false)
 	if golden_steal:
 		room.golden_holder = a.id
 		room.golden_tick = t
@@ -1237,12 +1251,46 @@ func _resolve_ult_hit(room: Room, u: Dictionary, after_score: bool) -> void:
 	v.last_tagged_time = t
 	_broadcast(room, {"t": "ult_hit", "a": a.id, "v": v.id, "score": a.score, "vscore": v.score, "gain": ULT_GAIN_PTS,
 		"loss": res[2]})
+	_swell_revenge(room, a, v.id, true)
+	_swell_grow(room, v, a.id)
 	if room.settings.mode == "golden" and room.golden_holder == v.id:
 		room.golden_holder = a.id
 		room.golden_tick = t
 		_broadcast(room, {"t": "golden", "holder": a.id, "from": v.id})
 	if after_score:
 		_after_score(room)
+
+
+## "swell" is the list of players who caused it, oldest first; its length is the size.
+func _swell_grow(room: Room, v: Dictionary, by: int) -> void:
+	# already at the maximum: the newest culprit takes the oldest one's place, so there is always
+	# somebody fresh to take revenge on
+	if v.swell.size() >= SWELL_MAX:
+		v.swell.pop_front()
+	v.swell.append(by)
+	_swell_send(room, v, by, "hit")
+
+
+func _swell_revenge(room: Room, a: Dictionary, on: int, all: bool) -> void:
+	if not a.swell.has(on):
+		return
+	if all:
+		a.swell = a.swell.filter(func(x): return x != on)
+	else:
+		a.swell.remove_at(a.swell.rfind(on))
+	_swell_send(room, a, on, "revenge")
+
+
+## Someone left for good: nobody can take revenge on them any more, so what they caused goes away.
+func _swell_forget(room: Room, id: int) -> void:
+	for p in room.players.values():
+		if p.swell.has(id):
+			p.swell = p.swell.filter(func(x): return x != id)
+			_swell_send(room, p, id, "left")
+
+
+func _swell_send(room: Room, p: Dictionary, other: int, why: String) -> void:
+	_broadcast(room, {"t": "swell", "id": p.id, "by": p.swell.duplicate(), "other": other, "why": why})
 
 
 func _resolve_ult_block(room: Room, u: Dictionary, t: float) -> void:

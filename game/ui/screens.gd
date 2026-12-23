@@ -572,6 +572,8 @@ static func howto(main) -> Control:
 [b]GOLDEN FINGER (%s):[/b] your meter (bottom of the screen) fills from pokes, dodges, blocks, combos, streaks and some snacks. At 100%% get within 4 m of anyone and press %s: a short slow-motion finisher worth [b]+15[/b] to you and [b]-10[/b] to them (never below 0).
 [b]Blocking a Golden Finger:[/b] if one is coming for you, press %s when the marker hits the gold zone - one try only, and pressing too early wastes it. A block knocks the attacker flat and fills your meter.
 
+[b]Swelling:[/b] every Golden Finger that lands on you makes your behind bigger, up to 4 sizes. It never goes down by itself. Get revenge on whoever did it: a poke takes one size off, a Golden Finger takes off everything they gave you.
+
 [b]Power-ups[/b] float around the arena - walk into one, use it with %s:
 Banana (speed + slippery peel trap), Fizz Energy Drink (endless stamina), Ghost Chili (longer, faster pokes), Bubble Shield (blocks pokes), Rocket Sneakers (much faster), Choco Bar (stamina, cures chill, +meter), Ice Cube (chills nearby rivals), Golden Star (+40%% meter).
 

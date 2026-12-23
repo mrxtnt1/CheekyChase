@@ -50,6 +50,36 @@ static func run(roots: Array, on_progress: Callable) -> void:
 		await step.call()
 
 
+## The same for effects that are not in the arena yet: without this, the first Golden Finger of a session
+## froze for seconds, right when it has to be blocked.
+static func effects(cam: Camera3D, on_progress: Callable) -> void:
+	var tree := cam.get_tree()
+	var parent := cam.get_parent()
+	var at := cam.global_position - cam.global_basis.z * 3.0
+	var gold := Color(1.0, 0.8, 0.2)
+	var words := Label3D.new()
+	words.text = "+15!"
+	words.font = load("res://assets/fonts/Bungee-Regular.ttf")
+	words.outline_size = 24
+	words.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	words.no_depth_test = true
+	var show: Array[Callable] = [
+		func(): Vfx.sparkle(parent, at, gold),
+		func(): Vfx.dust(parent, at),
+		func(): Vfx.speed_puff(parent, at, gold),
+		func(): Vfx.shockwave(parent, at, gold, 1.0),
+		func():
+			parent.add_child(words)
+			words.global_position = at,
+	]
+	for i in show.size():
+		show[i].call()
+		for k in 3:
+			await tree.process_frame
+		on_progress.call(float(i + 1) / show.size())
+	words.queue_free()
+
+
 ## What decides which shader a surface needs: the node type and the material's switches, not its colours.
 static func _kind_of(g: GeometryInstance3D) -> String:
 	var mesh: Mesh = null

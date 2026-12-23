@@ -977,6 +977,10 @@ func _update_power_fx(dt: float) -> void:
 	_update_guard_fx(state == St.GUARD if is_owned() else (_remote_flags & RoomServer.F_GUARD) != 0)
 	_name_tag.modulate = Color(1, 0.85, 0.3) if golden or bounty else Color(1, 1, 1, 0.92)
 	_name_tag.text = display_name + ("  [BOUNTY]" if bounty else "")
+	# the local player owes this one a poke
+	if arena and arena.local_player and arena.local_player != self and Game.swell_by(arena.local_player.id).has(id):
+		_name_tag.modulate = Color(1.0, 0.45, 0.35)
+		_name_tag.text += "  [REVENGE]"
 
 
 func _update_shield(on: bool) -> void:

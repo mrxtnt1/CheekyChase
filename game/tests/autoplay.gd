@@ -3,6 +3,7 @@ extends Node
 ##   --autotest=practice [--mode=brawl] [--difficulty=0..2] [--shots=DIR] [--secs=N]   offline match, local player on autopilot
 ##       [--ultcine=0|1|-1]  keep charging the local player's Golden Finger, fire it at whoever is near and
 ##                           save frames through each cinematic to --shots (scene forced; -1 = random)
+##       [--swell=N]  start N sizes swollen, so there is someone to take revenge on
 ##       [--wild=bighead|moon|turbo]  force that Wild Card event, starting 3 s into the match
 ##   --autotest=host --port=P                                       desktop host, waits for a client, starts match
 ##   --autotest=join --addr=A --port=P [--code=ABCD]                joins (WebSocket), plays on autopilot
@@ -15,7 +16,7 @@ var role := "practice"
 var shots_dir := ""
 var max_secs := 75.0
 var stats := {"tagged": 0, "blocked": 0, "dodged": 0, "picked": 0, "used": 0, "snaps": 0, "tripped": 0, "golden": 0, "errors": 0,
-	"ult": 0, "ult_ready": 0, "ult_denied": 0, "ult_hit": 0, "ult_blocked": 0, "guarded": 0, "shielded": 0, "double_time": 0, "overtime": 0, "away": 0, "back": 0}
+	"ult": 0, "ult_ready": 0, "ult_denied": 0, "ult_hit": 0, "ult_blocked": 0, "guarded": 0, "shielded": 0, "double_time": 0, "overtime": 0, "away": 0, "back": 0, "swell": 0}
 var _code := ""
 var _t := 0.0
 var _shot_t := 0.0
@@ -54,6 +55,8 @@ func begin(m, args: Array) -> void:
 			_code = a.substr(7)
 		elif a.begins_with("--wild="):
 			RoomServer.debug_wild = a.substr(7)
+		elif a.begins_with("--swell="):
+			RoomServer.debug_swell = int(a.substr(8))
 		elif a.begins_with("--ultcine="):
 			_ultcine = int(a.substr(10))
 			RoomServer.debug_scene = _ultcine
@@ -100,7 +103,7 @@ func _on_event(msg: Dictionary) -> void:
 		for k in [0.15, 0.5, 0.75, 1.0, 1.25, 1.55, 1.8, 1.95, 2.15, 2.4, 2.7, 3.1, 3.45]:
 			if k < float(msg.dur) + 0.1:
 				_ult_shot_times.append([st + k, "ult%d_s%d_%.2f" % [n, int(msg.get("scene", 0)), k]])
-	if t in ["tagged", "blocked", "picked", "used", "tripped", "golden", "host", "left", "ult", "ult_denied", "ult_hit", "ult_blocked", "guarded", "shielded", "double_time", "overtime", "away", "back"]:
+	if t in ["tagged", "blocked", "picked", "used", "tripped", "golden", "host", "left", "ult", "ult_denied", "ult_hit", "ult_blocked", "guarded", "shielded", "double_time", "overtime", "away", "back", "swell"]:
 		print("AUTOTEST event ", t, " ", JSON.stringify(_short(msg)))
 
 

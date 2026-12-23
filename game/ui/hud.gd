@@ -49,6 +49,7 @@ var _vignette: TextureRect
 var _last_count := -1
 var _hurry_said := false
 var _settings_open := false
+var _swell_lbl: Label
 var _ult_was_ready := false
 # Golden Finger block timing bar (shown to the victim during the finisher)
 const QTE_W := 560.0
@@ -307,6 +308,15 @@ func _build_bottom() -> void:
 	_stamina_fill = UIKit.box(UIKit.TEAL, 6, Color.TRANSPARENT, 0, Vector4.ZERO)
 	_stamina.add_theme_stylebox_override("fill", _stamina_fill)
 	holder.add_child(_stamina)
+	_swell_lbl = UIKit.label("", 22, Color(1.0, 0.62, 0.42), UIKit.font("BarlowCondensed-ExtraBold"), HORIZONTAL_ALIGNMENT_CENTER)
+	_swell_lbl.add_theme_constant_override("outline_size", 7)
+	_swell_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	_swell_lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_swell_lbl.offset_left = -480
+	_swell_lbl.offset_right = 480
+	_swell_lbl.offset_top = -168
+	_swell_lbl.offset_bottom = -138
+	_root.add_child(_swell_lbl)
 	_hint = UIKit.label("", 15, Color(UIKit.PAPER, 0.6), null, HORIZONTAL_ALIGNMENT_CENTER)
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_hint.offset_top = -30
@@ -537,12 +547,28 @@ func _process(_dt: float) -> void:
 		_update_meter(lp)
 		_update_item(lp)
 		_update_powers(lp)
+		_update_swell(lp)
 		_hint.text = _hint_text(lp)
 	_board.visible = Input.is_action_pressed("scoreboard") and not is_blocking()
 	if _board.visible:
 		_fill_board()
 	_update_qte()
 	_update_conn()
+
+
+## "Behind swollen 2 of 4. Get revenge on Boris or Bea to shrink it."
+func _update_swell(lp: Player) -> void:
+	var by := Game.swell_by(lp.id)
+	_swell_lbl.visible = not by.is_empty() and not _qte.visible and Game.phase == "playing"
+	if not _swell_lbl.visible:
+		return
+	var names := []
+	for id in by:
+		var n := Game.player_name(int(id))
+		if not n in names:
+			names.append(n)
+	var who: String = names[0] if names.size() == 1 else ", ".join(names.slice(0, -1)) + " or " + names[-1]
+	_swell_lbl.text = "Behind swollen %d of %d. Poke %s to shrink it." % [by.size(), RoomServer.SWELL_MAX, who]
 
 
 func _update_meter(lp: Player) -> void:
@@ -797,7 +823,7 @@ func cinematic(on: bool, attacker: bool) -> void:
 	tw.tween_property(_letter_top, "offset_bottom", bar, 0.35).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(_letter_bot, "offset_top", -bar, 0.35).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(_vignette, "modulate:a", 1.0 if on else 0.0, 0.35)
-	for c in [_scores_box, _item_panel, _powers_box, _feed, _timer_box, _hint, _meter.get_parent()]:
+	for c in [_scores_box, _item_panel, _powers_box, _feed, _timer_box, _hint, _swell_lbl, _meter.get_parent()]:
 		tw.tween_property(c, "modulate:a", 0.0 if on else 1.0, 0.25)
 	if on:
 		banner("GOLDEN FINGER!", "You unleashed it!" if attacker else "Uh oh... block it!", GOLD, 1.4)

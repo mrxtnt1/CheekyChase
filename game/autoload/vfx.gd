@@ -4,6 +4,7 @@ extends Node
 var _mats := {}
 var _quad: QuadMesh
 var _star: QuadMesh
+var _ring_keep: Material        # the last ring's material: while one exists, its shader need not be built again
 var enabled := true
 
 
@@ -161,6 +162,7 @@ func shockwave(parent: Node, pos: Vector3, color: Color, radius: float, time := 
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.albedo_color = color
 	mi.material_override = m
+	_ring_keep = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	mi.global_position = pos

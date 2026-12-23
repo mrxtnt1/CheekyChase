@@ -72,6 +72,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--court)
 	#note { top: calc(var(--ground) + 3vh); }
 	#pct { font-size: 17vw; }
 }
+/* phones and tablets: the picture moves up to leave room for the message */
+#loader.handheld { --p: .35; --ground: 66%; --m: min(24vh, 19vw); }
+#loader.handheld #title { top: 5vh; font-size: min(17.8vw, 30vh); }
+#loader.handheld #note { top: 66%; bottom: 0; align-items: center; }
+#loader.handheld #state { font-size: clamp(26px, 5vmax, 60px); }
+#loader.handheld #hint { font-size: clamp(16px, 2vmax, 24px); }
+#loader.handheld #again { align-self: center; font-size: clamp(20px, 3vmax, 30px); }
+@media (max-aspect-ratio: 1/1) {
+	#loader.handheld { --m: min(17vh, 34vw); }
+	#loader.handheld #title { top: 8vh; font-size: min(33vw, 15vh); }
+	#loader.handheld #note { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2.4vh; }
+	#loader.handheld #again { align-self: flex-start; }
+}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
@@ -93,7 +106,6 @@ $GODOT_HEAD_INCLUDE
 		<button id="again" type="button">Reload</button>
 	</div>
 </div>
-<script src="$GODOT_URL"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
@@ -117,8 +129,13 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 
 	const tips = ['Pokes only count from behind.', 'Hold V to guard your behind.', 'A well-timed V blocks a Golden Finger.',
 		'Dodge-rolls make you briefly untouchable.', 'Right-click fakes a poke. Nervous players will dodge it.', 'The last 30 seconds score double.'];
-	const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
-	$('hint').textContent = touch ? 'You need a keyboard and mouse to play, so open this page on a computer.' : tips[Math.floor(Math.random() * tips.length)];
+	// phones and tablets, including iPads that call themselves a Mac and phones asking for the desktop site;
+	// a laptop with a touch screen still has a mouse or trackpad, so it passes
+	const nav = navigator;
+	const handheld = !!(nav.userAgentData && nav.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Windows Phone|Mobi/i.test(nav.userAgent)
+		|| (/Mac/.test(nav.platform || '') && nav.maxTouchPoints > 1) || /Linux (arm|aarch)/i.test(nav.platform || '') && nav.maxTouchPoints > 1
+		|| (!/Win/.test(nav.platform || '') && matchMedia('(hover: none) and (pointer: coarse)').matches);
+	$('hint').textContent = tips[Math.floor(Math.random() * tips.length)];
 
 	function progress(p, label) {
 		if (done) return;
@@ -139,6 +156,26 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	}
 	$('again').onclick = () => location.reload();
 
+	if (handheld) {
+		// nothing of the game is downloaded: say so, and offer the link (with its room code) to send along
+		done = true;
+		loader.classList.add('handheld');
+		$('state').textContent = 'Only available on desktop';
+		$('hint').textContent = 'Cheeky Chase needs a keyboard and mouse. Open this link on a computer to play.';
+		$('pct').style.display = 'none';
+		$('again').textContent = 'Copy link';
+		$('again').style.display = 'inline-block';
+		$('again').onclick = async () => {
+			try {
+				await navigator.clipboard.writeText(location.href);
+				$('again').textContent = 'Link copied';
+			} catch (e) {
+				$('hint').textContent = 'Open ' + location.href + ' on a computer to play.';
+			}
+		};
+		return;
+	}
+
 	// called by the game (main.gd)
 	let visited = false;
 	try { visited = !!localStorage.getItem('cheeky-arena-ready'); } catch (e) {}
@@ -156,21 +193,25 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		setTimeout(() => loader.remove(), 1150);
 	};
 
-	if (typeof Engine === 'undefined') {
-		fail('Part of the game didn\'t download.');
-		return;
+	function start() {
+		const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+		if (missing.length) {
+			fail('This browser is missing: ' + missing.join(', ') + '.');
+			return;
+		}
+		const mb = (n) => Math.round(n / 1048576);
+		new Engine(GODOT_CONFIG).startGame({
+			onProgress(current, total) {
+				if (total > 0) progress(DOWNLOAD * current / total, current < total ? `Loading, ${mb(current)} of ${mb(total)} MB` : 'Opening the rec club');
+			},
+		}).catch(fail);
 	}
-	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
-	if (missing.length) {
-		fail('This browser is missing: ' + missing.join(', ') + '.');
-		return;
-	}
-	const mb = (n) => Math.round(n / 1048576);
-	new Engine(GODOT_CONFIG).startGame({
-		onProgress(current, total) {
-			if (total > 0) progress(DOWNLOAD * current / total, current < total ? `Loading, ${mb(current)} of ${mb(total)} MB` : 'Opening the rec club');
-		},
-	}).catch(fail);
+	// fetched from here, not with a tag of its own, so phones never download any of it
+	const engine = document.createElement('script');
+	engine.src = '$GODOT_URL';
+	engine.onload = start;
+	engine.onerror = () => fail('Part of the game didn\'t download.');
+	document.head.appendChild(engine);
 }());
 </script>
 </body>

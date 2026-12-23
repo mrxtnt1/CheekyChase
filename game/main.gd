@@ -73,7 +73,8 @@ func _ready() -> void:
 	apply_graphics()
 	MENU_SHOTS = ["menu"] + level.camera_shots.keys().filter(func(k): return k != "menu")
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
-		await WarmUp.run([level, preview], func(p): stage.set_progress(0.15 + 0.85 * p))
+		await WarmUp.run([level, preview], func(p): stage.set_progress(0.15 + 0.77 * p))
+		await WarmUp.effects(menu_cam, func(p): stage.set_progress(0.92 + 0.08 * p))
 	await stage.finish_loading()
 	stage.start_pressed.connect(func(): show_screen("main"))
 	# the opening screen, unless the player (or a test) is already on the way to somewhere

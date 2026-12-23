@@ -58,6 +58,8 @@ func _initialize() -> void:
 	_reconnect_case()
 	_ice_case()
 	_double_time_and_sudden_death()
+	print("== swelling and revenge")
+	_swell_cases()
 	print("== wild cards")
 	_wild_case()
 	print("SERVER_TEST %s (%d/%d passed)" % ["PASS" if _fails == 0 else "FAIL", _count - _fails, _count])
@@ -142,7 +144,7 @@ func _p(s: RoomServer, pid: int) -> Dictionary:
 	return _room(s).players[_id(s, pid)]
 
 
-func _report(name: String, ok: bool, info: String) -> void:
+func _report(name: String, ok: bool, info := "") -> void:
 	_count += 1
 	if not ok:
 		_fails += 1
@@ -552,3 +554,66 @@ func _double_time_and_sudden_death() -> void:
 	_state(s, A, Vector3(0, 0, 0.64), 0.0, RoomServer.F_POKE)
 	_tag(s, Vector3(0, 0, 0.64), 0.0, null, 2)
 	_report("tie at the buzzer -> sudden death, next poke wins", ot and room.phase == "results", "phase=%s" % room.phase)
+
+
+## Lands (or, with `block`, lets the victim block) one Golden Finger from `from` on `to`.
+func _land_ult(s: RoomServer, act: int, from: int, to: int, block := false) -> void:
+	for pid in [from, to]:
+		var p := _p(s, pid)
+		p.ult_until = 0.0
+		p.stun_until = 0.0
+		p.invuln_until = 0.0
+	_p(s, from).meter = 100.0
+	var pos: Dictionary = {A: Vector3(0, 0, 1.0), V: Vector3.ZERO, C: Vector3(0, 0, -1.0)}
+	for pid in [from, to]:
+		_p(s, pid).pos = pos[pid]
+		_p(s, pid).history = []
+		_state(s, pid, pos[pid], 0.0, 0)
+	_ult(s, act, from, to)
+	if block:
+		_ult_age(s, RoomServer.ULT_IMPACT - 0.03)
+		_ult_answer(s, s.now(), to, to)
+	else:
+		_ult_age(s, RoomServer.ULT_IMPACT + 0.05)
+		_ult_answer(s, -1.0, to, to)
+
+
+func _swell_cases() -> void:
+	var s := _match(Vector3(0, 0, 1.0), 0.0, 0, true)
+	var a := _id(s, A)
+	var c := _id(s, C)
+	_land_ult(s, 1, A, V, true)
+	_report("swell: a blocked Golden Finger does not swell anything", _p(s, V).swell.is_empty(), str(_p(s, V).swell))
+	_land_ult(s, 2, A, V)
+	_land_ult(s, 3, A, V)
+	_land_ult(s, 1, C, V)
+	var ev := _sent_of("swell")
+	_report("swell: grows one size per hit, remembers who did it, told to everyone",
+		_p(s, V).swell == [a, a, c] and ev.size() == 9 and ev[-1][1].by == [a, a, c], "swell=%s sent=%d" % [_p(s, V).swell, ev.size()])
+	_land_ult(s, 4, A, V)
+	_land_ult(s, 2, C, V)
+	_report("swell: stops at the maximum, the newest culprit counts",
+		_p(s, V).swell == [a, c, a, c] and RoomServer.SWELL_MAX == 4, str(_p(s, V).swell))
+	# time and poking somebody else do nothing; a poke on a culprit takes one size off
+	var room = _room(s)
+	for i in 50:
+		s.tick(0.1)
+	_report("swell: does not go down by itself", _p(s, V).swell.size() == 4, str(_p(s, V).swell))
+	s._score_tag(room, _p(s, A), _p(s, C), Vector3.FORWARD, s.now())
+	var untouched: bool = _p(s, V).swell.size() == 4
+	s._score_tag(room, _p(s, V), _p(s, A), Vector3.FORWARD, s.now())
+	_report("swell: a revenge poke takes off one size, from that culprit only",
+		untouched and _p(s, V).swell == [a, c, c], str(_p(s, V).swell))
+	_land_ult(s, 1, V, C)
+	_report("swell: a revenge Golden Finger takes off all of theirs and swells them",
+		_p(s, V).swell == [a] and _p(s, C).swell == [_id(s, V)], "v=%s c=%s" % [_p(s, V).swell, _p(s, C).swell])
+	var info: Dictionary = s.room_info(room)
+	var synced := false
+	for p in info.players:
+		if p.id == _id(s, V):
+			synced = p.swell == [a]
+	_report("swell: part of the room state, so late joiners and reconnecting players see it", synced)
+	s.handle(A, {"t": "leave"})
+	_report("swell: goes away when the culprit leaves (no revenge possible)", _p(s, V).swell.is_empty(), str(_p(s, V).swell))
+	s._start_match(room)
+	_report("swell: a new match starts at normal size", _p(s, C).swell.is_empty() and _p(s, V).swell.is_empty())

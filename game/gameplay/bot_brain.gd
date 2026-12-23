@@ -227,6 +227,9 @@ func _decide() -> void:
 			s *= 0.55
 		if _is_behind(p):
 			s *= 0.8
+		# whoever made our behind swell is the one to get
+		if Game.swell_by(me.id).has(p.id):
+			s *= 0.6
 		if absf(p.global_position.y - pos.y) > 2.5:
 			s *= 1.8
 		# congestion: avoid piling onto someone two others already chase
